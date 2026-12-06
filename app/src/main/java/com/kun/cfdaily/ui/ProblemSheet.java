@@ -138,6 +138,13 @@ public class ProblemSheet {
         return t;
     }
 
+    private TextView badge(int icon, String s, int color) {
+        TextView t = badge(s, color);
+        Ui.iconStart(t, icon, color, 16);
+        t.setCompoundDrawablePadding(Ui.dp(a, 6));
+        return t;
+    }
+
     private TextView badge(String s, int color) {
         TextView t = text("", 13, color);
         t.setTypeface(a.getResources().getFont(R.font.hg_semibold));
@@ -190,7 +197,7 @@ public class ProblemSheet {
     private void failed(String message, Runnable retry) {
         page.removeAllViews();
         LinearLayout col = column();
-        col.addView(badge("⚠  " + message, a.getColor(R.color.coral)), wrapGap(a, 0));
+        col.addView(badge(R.drawable.ic_warning, message, a.getColor(R.color.coral)), wrapGap(a, 0));
         if (retry != null) col.addView(chip("Try again", false, v -> retry.run()), wrapGap(a, 12));
         page.addView(col);
     }
@@ -305,8 +312,8 @@ public class ProblemSheet {
         page.removeAllViews();
         LinearLayout col = column();
         int good = a.getColor(R.color.good), warn = a.getColor(R.color.amber);
-        col.addView(checked ? badge("✓  Reads the sample input", good)
-                : badge("⚠  " + (note != null && note.length() > 0 ? note : "Check the reading part"), warn), wrapGap(a, 0));
+        col.addView(checked ? badge(R.drawable.ic_check, "Reads the sample input", good)
+                : badge(R.drawable.ic_warning, (note != null && note.length() > 0 ? note : "Check the reading part"), warn), wrapGap(a, 0));
         col.addView(codeBox(code), gap(a, 12));
         LinearLayout row = new LinearLayout(a);
         row.addView(chip("Copy", true, v -> {
@@ -439,14 +446,15 @@ public class ProblemSheet {
         String trick = tidy(o.optString("trick", ""));
         if (trick.length() > 0) {
             saveCard(trick);
-            TextView t = text("★  " + trick, 15, a.getColor(R.color.text));
+            TextView t = text(trick, 15, a.getColor(R.color.text));
+            Ui.iconStart(t, R.drawable.ic_bulb, a.getColor(R.color.amber), 20);
             int pad = Ui.dp(a, 14);
             t.setPadding(pad, pad, pad, pad);
             Ui.tint(t, a.getColor(R.color.p_butter), 18, 0xFF);
             col.addView(t, gap(a, 16));
         }
         String cx = tidy(o.optString("complexity", ""));
-        if (cx.length() > 0) col.addView(badge("⏱  " + cx, a.getColor(R.color.blue)), wrapGap(a, 16));
+        if (cx.length() > 0) col.addView(badge(R.drawable.ic_timer, cx, a.getColor(R.color.blue)), wrapGap(a, 16));
         col.addView(text("AI summary. It can be wrong; the official editorial is on the contest page.", 12, a.getColor(R.color.faint)), gap(a, 12));
         page.addView(col);
     }
