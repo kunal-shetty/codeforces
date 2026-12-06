@@ -1,0 +1,205 @@
+{
+  "id": "modular-arithmetic",
+  "title": "Modular Arithmetic",
+  "summary": "Huge answers mod 10⁹ + 7 without overflow",
+  "icon": "%",
+  "color": "lilac",
+  "practice": {"cf": "number theory", "lc": "Math"},
+  "lessons": [
+    {
+      "id": "modular-arithmetic.1",
+      "title": "Why mod 10⁹ + 7",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Answers too big to print",
+          "body": "Count ways, paths or subsets and the answer can have hundreds of digits. So problems ask for it mod 10⁹ + 7. Take the mod after every step and the numbers stay small.",
+          "code": "const long long MOD = 1e9 + 7;\nlong long ways = 1;\nfor (int i = 0; i < n; i++)\n    ways = ways * 2 % MOD; // 2^n mod MOD"
+        },
+        {
+          "type": "choice",
+          "prompt": "Why keep values below MOD after every step?",
+          "options": ["So a product fits in long long", "It prints faster", "Because MOD is prime", "To avoid negatives"],
+          "answer": 0,
+          "why": "Two numbers below 10⁹ + 7 multiply to about 10¹⁸, and a long long holds up to about 9.2 · 10¹⁸."
+        },
+        {
+          "type": "card",
+          "title": "The rules",
+          "body": "(a + b) mod m = ((a mod m) + (b mod m)) mod m. The same works for − and ×, so you can reduce whenever you like. Division is different: it needs an inverse, next lesson."
+        },
+        {
+          "type": "type",
+          "prompt": "(17 + 25) mod 10?",
+          "answer": "2",
+          "why": "42 mod 10 = 2. Or 7 + 5 = 12, and 12 mod 10 = 2."
+        },
+        {
+          "type": "type",
+          "prompt": "(7 · 8) mod 5?",
+          "answer": "1",
+          "why": "56 = 11 · 5 + 1. Or 2 · 3 = 6, and 6 mod 5 = 1."
+        },
+        {
+          "type": "choice",
+          "prompt": "In C++, what is -7 % 3?",
+          "options": ["−1", "2", "1", "0"],
+          "answer": 0,
+          "why": "C++ keeps the sign of the left side. Fix it with ((x % m) + m) % m."
+        },
+        {
+          "type": "blank",
+          "prompt": "Subtract without going negative",
+          "code": "(a - b + ___) % MOD",
+          "options": ["MOD", "1", "b"],
+          "answer": 0,
+          "why": "a and b are both below MOD, so adding MOD keeps the result at 0 or more."
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: 2ⁱ mod 7",
+          "array": ["1", "–", "–", "–", "–", "–"],
+          "frames": [
+            {"i": 0, "note": "2⁰ = 1. MOD is 7 here to keep it small"},
+            {"array": ["1", "2", "–", "–", "–", "–"], "i": 1, "note": "1 · 2 = 2"},
+            {"array": ["1", "2", "4", "–", "–", "–"], "i": 2, "note": "2 · 2 = 4"},
+            {"array": ["1", "2", "4", "1", "–", "–"], "i": 3, "note": "4 · 2 = 8, and 8 mod 7 = 1"},
+            {"array": ["1", "2", "4", "1", "2", "–"], "i": 4, "note": "1 · 2 = 2"},
+            {"array": ["1", "2", "4", "1", "2", "4"], "i": 5, "note": "Never above 6, however far you go"}
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "a and b are int, both below 10⁹ + 7. What's wrong with a * b % MOD?",
+          "options": ["The int product overflows before the %", "Nothing", "% is slow", "It rounds down"],
+          "answer": 0,
+          "why": "Make it long long first: 1LL * a * b % MOD."
+        },
+        {
+          "type": "type",
+          "prompt": "2¹⁰ mod 1000?",
+          "answer": "24",
+          "why": "2¹⁰ = 1024."
+        },
+        {
+          "type": "order",
+          "prompt": "2ⁿ mod MOD",
+          "lines": [
+            "const long long MOD = 1e9 + 7;",
+            "long long r = 1;",
+            "for (int i = 0; i < n; i++)",
+            "r = r * 2 % MOD;"
+          ],
+          "why": "Reduce inside the loop, not at the end."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each safe form",
+          "pairs": [
+            ["(a + b) % m", "add, then reduce"],
+            ["(a − b + m) % m", "never negative"],
+            ["1LL * a * b % m", "no overflow"]
+          ],
+          "why": "These three cover nearly every modular sum and product."
+        }
+      ]
+    },
+    {
+      "id": "modular-arithmetic.2",
+      "title": "Fast power and inverses",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Fast power",
+          "body": "aᵇ with b up to 10¹⁸ can't loop b times. Square instead: a, a², a⁴, a⁸… and multiply in the squares where b has a 1 bit. O(log b).",
+          "code": "long long power(long long a, long long b) {\n    long long r = 1; a %= MOD;\n    while (b > 0) {\n        if (b & 1) r = r * a % MOD;\n        a = a * a % MOD;\n        b >>= 1;\n    }\n    return r;\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: 3¹³, 13 = 1101",
+          "array": ["1", "0", "1", "1"],
+          "frames": [
+            {"bit": 0, "note": "Bit 0 is 1: r = 3. a becomes 3² = 9"},
+            {"bit": 1, "note": "Bit 1 is 0: skip. a becomes 9² = 81, that's 3⁴"},
+            {"bit": 2, "note": "Bit 2 is 1: r = 3 · 3⁴ = 3⁵. a becomes 3⁸"},
+            {"bit": 3, "note": "Bit 3 is 1: r = 3⁵ · 3⁸ = 3¹³. 4 rounds, not 13"}
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "How many rounds of the loop for b = 10¹⁸?",
+          "options": ["About 60", "10¹⁸", "About 1000", "About 18"],
+          "answer": 0,
+          "why": "10¹⁸ has about 60 bits, and each round handles one bit."
+        },
+        {
+          "type": "blank",
+          "prompt": "Multiply in this square only when the bit is set",
+          "code": "if (b ___ 1) r = r * a % MOD;",
+          "options": ["&", "|", "^"],
+          "answer": 0,
+          "why": "b & 1 is the lowest bit of b."
+        },
+        {
+          "type": "type",
+          "prompt": "Fast power for 2⁵, where 5 is 101. How many times is r multiplied?",
+          "answer": "2",
+          "why": "Once for each 1 bit: 2¹ and 2⁴."
+        },
+        {
+          "type": "card",
+          "title": "Dividing mod p",
+          "body": "You can't simply divide. Multiply by the inverse instead: the x with b · x mod p = 1. When p is prime, x = b^(p − 2) mod p (Fermat).",
+          "code": "long long inv(long long b) {\n    return power(b, MOD - 2);\n}\n// a / b mod MOD:\nlong long q = a % MOD * inv(b) % MOD;"
+        },
+        {
+          "type": "type",
+          "prompt": "Inverse of 3 mod 7? (3 · x mod 7 = 1)",
+          "answer": "5",
+          "why": "3 · 5 = 15 = 2 · 7 + 1."
+        },
+        {
+          "type": "choice",
+          "prompt": "Why does the Fermat trick need a prime MOD?",
+          "options": ["b^(p − 1) mod p = 1 holds for prime p", "Primes are faster", "It doesn't", "Only for even b"],
+          "answer": 0,
+          "why": "Fermat's little theorem needs p prime and b not a multiple of p. 10⁹ + 7 is prime."
+        },
+        {
+          "type": "card",
+          "title": "n choose k",
+          "body": "C(n, k) = n! / (k! · (n − k)!). Work out the factorials once, then divide with inverses.",
+          "code": "fact[0] = 1;\nfor (int i = 1; i <= N; i++)\n    fact[i] = fact[i - 1] * i % MOD;\nlong long C(int n, int k) {\n    if (k < 0 || k > n) return 0;\n    long long r = fact[n] * inv(fact[k]) % MOD;\n    return r * inv(fact[n - k]) % MOD;\n}"
+        },
+        {
+          "type": "type",
+          "prompt": "C(5, 2)?",
+          "answer": "10",
+          "why": "120 / (2 · 6) = 10."
+        },
+        {
+          "type": "order",
+          "prompt": "Fast power, in order",
+          "lines": [
+            "long long r = 1;",
+            "while (b > 0) {",
+            "if (b & 1) r = r * a % MOD;",
+            "a = a * a % MOD; b >>= 1;",
+            "}"
+          ],
+          "why": "Use the current square if the bit is set, then move to the next bit."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each tool",
+          "pairs": [
+            ["power(a, b)", "O(log b)"],
+            ["inv(b)", "power(b, MOD − 2)"],
+            ["C(n, k)", "factorials and inverses"]
+          ],
+          "why": "Fast power is the building block for the other two."
+        }
+      ]
+    }
+  ]
+}
