@@ -209,6 +209,112 @@
           "why": "The reader looks at everything; the writer only moves when something is kept."
         }
       ]
+    },
+    {
+      "id": "two-pointers.3",
+      "title": "Merge and three sum",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Merge two sorted lists",
+          "body": "Put a pointer at the start of each list. Copy the smaller of the two front values and move that pointer on. When one list runs out, copy the rest of the other. Every value is touched once.",
+          "code": "int i = 0, j = 0;\nwhile (i < n && j < m) {\n    if (a[i] <= b[j]) out.push_back(a[i++]);\n    else out.push_back(b[j++]);\n}\nwhile (i < n) out.push_back(a[i++]);\nwhile (j < m) out.push_back(b[j++]);"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: a = [1, 4, 7], b = [2, 3, 9]",
+          "array": ["–", "–", "–", "–", "–", "–"],
+          "frames": [
+            {"array": ["1", "–", "–", "–", "–", "–"], "k": 0, "note": "1 vs 2: take 1 from a"},
+            {"array": ["1", "2", "–", "–", "–", "–"], "k": 1, "note": "4 vs 2: take 2 from b"},
+            {"array": ["1", "2", "3", "–", "–", "–"], "k": 2, "note": "4 vs 3: take 3 from b"},
+            {"array": ["1", "2", "3", "4", "–", "–"], "k": 3, "note": "4 vs 9: take 4 from a"},
+            {"array": ["1", "2", "3", "4", "7", "–"], "k": 4, "note": "7 vs 9: take 7. a is now empty"},
+            {"array": ["1", "2", "3", "4", "7", "9"], "k": 5, "note": "Copy what's left of b. Done in 6 steps"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "Merge [1, 5] and [2, 3, 8]. What is the third number of the result?",
+          "answer": "3",
+          "why": "The merged list is 1, 2, 3, 5, 8.",
+          "hint": "Write the merged list out from the smallest."
+        },
+        {
+          "type": "choice",
+          "prompt": "Merging lists of length n and m costs?",
+          "options": ["O(n + m)", "O(n · m)", "O((n + m) log(n + m))", "O(n)"],
+          "answer": 0,
+          "why": "Each step places one value, and there are n + m values. That's why merge sort's merge step is linear."
+        },
+        {
+          "type": "tap",
+          "prompt": "a = [1, 2, 4, 7, 11, 15], target 15. Tap the pair that two pointers find.",
+          "array": ["1", "2", "4", "7", "11", "15"],
+          "answer": [2, 4],
+          "why": "1 + 15 = 16 is too big, so r moves left. 1 + 11 = 12 is too small, so l moves right… until 4 + 11 = 15.",
+          "hint": "Start at both ends. Too big: move r left. Too small: move l right."
+        },
+        {
+          "type": "card",
+          "title": "Three numbers that sum to 0",
+          "body": "Sort the array. Fix the first number a[i], then find a pair after it that sums to −a[i] with two pointers. n pair searches of O(n) each: O(n²) instead of O(n³).",
+          "code": "sort(a.begin(), a.end());\nfor (int i = 0; i < n; i++) {\n    int l = i + 1, r = n - 1;\n    while (l < r) {\n        int s = a[i] + a[l] + a[r];\n        if (s == 0) { cnt++; l++; r--; }\n        else if (s < 0) l++;\n        else r--;\n    }\n}"
+        },
+        {
+          "type": "blank",
+          "prompt": "The sum is too small",
+          "code": "else if (s < 0) ___;",
+          "options": ["l++", "r--", "i++"],
+          "answer": 0,
+          "why": "The array is sorted, so moving l right is the only way to make the sum bigger.",
+          "hint": "Which pointer points at a small number?"
+        },
+        {
+          "type": "type",
+          "prompt": "a = [-4, -1, -1, 0, 1, 2]. How many different triples sum to 0?",
+          "answer": "2",
+          "why": "[-1, -1, 2] and [-1, 0, 1]. Skip equal values of a[i] so the same triple isn't counted twice.",
+          "hint": "Fix −4 first: no pair adds up to 4. Then try −1."
+        },
+        {
+          "type": "choice",
+          "prompt": "n = 3000. Is the O(n²) three-sum fast enough?",
+          "options": ["Yes, about 9 · 10⁶ steps", "No, it's about 2.7 · 10¹⁰", "Only in C", "Only if sorted already"],
+          "answer": 0,
+          "why": "Around 10⁸ simple steps a second is a safe guess, so 9 · 10⁶ is easy. Plain O(n³) would be 2.7 · 10¹⁰: far too slow."
+        },
+        {
+          "type": "choice",
+          "prompt": "Container with most water: lines at both ends. Which one moves?",
+          "options": ["The shorter one", "The taller one", "Both", "The one with the bigger index"],
+          "answer": 0,
+          "why": "The water level is set by the shorter line. Moving the taller one can only shrink the width without raising the level.",
+          "hint": "What limits the amount of water?"
+        },
+        {
+          "type": "order",
+          "prompt": "Merge, in order",
+          "lines": [
+            "int i = 0, j = 0;",
+            "while (i < n && j < m)",
+            "take the smaller front value, move that pointer;",
+            "while (i < n) out.push_back(a[i++]);",
+            "while (j < m) out.push_back(b[j++]);"
+          ],
+          "why": "Merge while both have values, then copy the leftovers."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each problem",
+          "pairs": [
+            ["Merge two sorted lists", "take the smaller front"],
+            ["Three sum", "fix one, two pointers on the rest"],
+            ["Most water", "move the shorter line"]
+          ],
+          "why": "All three walk pointers in one direction only, which keeps them fast."
+        }
+      ]
     }
   ]
 }
