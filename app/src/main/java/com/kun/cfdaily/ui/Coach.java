@@ -119,7 +119,7 @@ public class Coach {
                 busy = false;
                 if (err != null) {
                     body.removeAllViews();
-                    line("⚠  " + err, R.color.coral);
+                    Ui.iconStart(line(err, R.color.coral), R.drawable.ic_warning, a.getColor(R.color.coral), 18);
                     return;
                 }
                 db.setKv(KEY, p.toString());
@@ -204,7 +204,8 @@ public class Coach {
         }
         String tip = ProblemSheet.tidy(plan.optString("tip"));
         if (tip.length() > 0) {
-            TextView t = line("★  " + tip, R.color.text);
+            TextView t = line(tip, R.color.text);
+            Ui.iconStart(t, R.drawable.ic_bulb, a.getColor(R.color.amber), 20);
             int pad = Ui.dp(a, 14);
             t.setPadding(pad, pad, pad, pad);
             Ui.tint(t, a.getColor(R.color.p_butter), 18, 0xFF);
