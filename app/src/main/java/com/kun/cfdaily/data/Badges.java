@@ -20,7 +20,7 @@ public class Badges {
     public static class Badge {
         /** Unique across sites: practice ids start with cf. or lc. */
         public String id;
-        public String emoji;
+        public int icon;
         public String name;
         public String how;
         /** Colour pair index: 0 mint, 1 sky, 2 lilac, 3 peach, 4 butter, 5 rose. */
@@ -37,10 +37,10 @@ public class Badges {
     public static final int[] FILLS = {R.color.p_mint, R.color.p_sky, R.color.p_lilac, R.color.p_peach, R.color.p_butter, R.color.p_rose};
     public static final int[] INKS = {R.color.mint, R.color.blue, R.color.violet, R.color.coral, R.color.amber, R.color.pink};
 
-    private static Badge add(List<Badge> out, String id, String emoji, String name, String how, int color, int have, int need, boolean learn) {
+    private static Badge add(List<Badge> out, String id, int icon, String name, String how, int color, int have, int need, boolean learn) {
         Badge b = new Badge();
         b.id = id;
-        b.emoji = emoji;
+        b.icon = icon;
         b.name = name;
         b.how = how;
         b.color = color;
@@ -58,48 +58,48 @@ public class Badges {
         List<Badge> out = new ArrayList<>();
 
         int solved = db.solvedCount();
-        add(out, site + "solved1", "🎯", "First blood", "Solve your first problem", 0, solved, 1, false);
-        add(out, site + "solved50", "🧱", "Half century", "Solve 50 problems", 1, solved, 50, false);
-        add(out, site + "solved100", "💯", "Centurion", "Solve 100 problems", 2, solved, 100, false);
-        add(out, site + "solved500", "🏔", "Summit", "Solve 500 problems", 5, solved, 500, false);
+        add(out, site + "solved1", R.drawable.ic_target, "First blood", "Solve your first problem", 0, solved, 1, false);
+        add(out, site + "solved50", R.drawable.ic_grid, "Half century", "Solve 50 problems", 1, solved, 50, false);
+        add(out, site + "solved100", R.drawable.ic_tab_contests, "Centurion", "Solve 100 problems", 2, solved, 100, false);
+        add(out, site + "solved500", R.drawable.ic_terrain, "Summit", "Solve 500 problems", 5, solved, 500, false);
 
         int best = db.streaks()[1];
-        add(out, site + "streak3", "🔥", "Warming up", "Finish the daily picks 3 days in a row", 3, best, 3, false);
-        add(out, site + "streak7", "⚡", "On fire", "Finish the daily picks 7 days in a row", 4, best, 7, false);
-        add(out, site + "streak30", "🌋", "Unstoppable", "Finish the daily picks 30 days in a row", 3, best, 30, false);
+        add(out, site + "streak3", R.drawable.ic_fire, "Warming up", "Finish the daily picks 3 days in a row", 3, best, 3, false);
+        add(out, site + "streak7", R.drawable.ic_bolt, "On fire", "Finish the daily picks 7 days in a row", 4, best, 7, false);
+        add(out, site + "streak30", R.drawable.ic_fire, "Unstoppable", "Finish the daily picks 30 days in a row", 3, best, 30, false);
 
         if (db.lc) {
-            add(out, site + "hard1", "🧗", "Climber", "Solve a Hard problem", 5, db.kvInt("solved_3", 0), 1, false);
-            add(out, site + "hard10", "🦅", "Eagle", "Solve 10 Hard problems", 2, db.kvInt("solved_3", 0), 10, false);
+            add(out, site + "hard1", R.drawable.ic_trending, "Climber", "Solve a Hard problem", 5, db.kvInt("solved_3", 0), 1, false);
+            add(out, site + "hard10", R.drawable.ic_flight, "Eagle", "Solve 10 Hard problems", 2, db.kvInt("solved_3", 0), 10, false);
         } else {
             List<int[]> byRating = db.solvedByRating();
             int top = byRating.isEmpty() ? 0 : byRating.get(byRating.size() - 1)[0];
-            add(out, site + "r1600", "🧗", "Climber", "Solve a problem rated 1600 or more", 5, top >= 1600 ? 1 : 0, 1, false);
-            add(out, site + "r2000", "🦅", "Eagle", "Solve a problem rated 2000 or more", 2, top >= 2000 ? 1 : 0, 1, false);
+            add(out, site + "r1600", R.drawable.ic_trending, "Climber", "Solve a problem rated 1600 or more", 5, top >= 1600 ? 1 : 0, 1, false);
+            add(out, site + "r2000", R.drawable.ic_flight, "Eagle", "Solve a problem rated 2000 or more", 2, top >= 2000 ? 1 : 0, 1, false);
         }
 
         int contests = db.ratingHistory().size();
-        add(out, site + "contest1", "🏁", "Debut", "Take part in a rated contest", 1, contests, 1, false);
-        add(out, site + "contest10", "🎖", "Regular", "Take part in 10 rated contests", 4, contests, 10, false);
+        add(out, site + "contest1", R.drawable.ic_flag, "Debut", "Take part in a rated contest", 1, contests, 1, false);
+        add(out, site + "contest10", R.drawable.ic_medal, "Regular", "Take part in 10 rated contests", 4, contests, 10, false);
 
         int tags = 0;
         for (Map.Entry<String, Models.TagStat> e : db.tagStats().entrySet()) if (e.getValue().solved > 0) tags++;
-        add(out, site + "tags10", "🧭", "Explorer", "Solve problems in 10 different tags", 0, tags, 10, false);
+        add(out, site + "tags10", R.drawable.ic_compass, "Explorer", "Solve problems in 10 different tags", 0, tags, 10, false);
 
         List<Models.Friend> friends = db.friends();
-        add(out, site + "friend", "🤝", "Rivals", "Add a friend in Profile", 1, friends.size(), 1, false);
+        add(out, site + "friend", R.drawable.ic_group, "Rivals", "Add a friend in Profile", 1, friends.size(), 1, false);
         int mine = db.weekSolved();
         boolean leader = !friends.isEmpty() && mine > 0;
         for (Models.Friend f : friends) if (f.week >= mine) leader = false;
-        add(out, site + "leader", "👑", "Top of the board", "Solve the most among your friends this week", 4, leader ? 1 : 0, 1, false);
+        add(out, site + "leader", R.drawable.ic_crown, "Top of the board", "Solve the most among your friends this week", 4, leader ? 1 : 0, 1, false);
 
-        add(out, "learn.lesson1", "📘", "First lesson", "Finish a lesson in Learn", 1, ldb.lessonsDone(), 1, true);
-        add(out, "learn.perfect", "✨", "Flawless", "Finish a lesson with no mistakes", 4, ldb.perfectLessons(), 1, true);
-        add(out, "learn.unit", "🎓", "Graduate", "Finish every lesson in a unit", 2, unitsDone(c, ldb, 1), 1, true);
-        add(out, "learn.master", "🌟", "Master", "Get 3 stars on every lesson in a unit", 4, unitsDone(c, ldb, 3), 1, true);
-        add(out, "learn.xp100", "💡", "Curious", "Earn 100 XP", 0, ldb.totalXp(), 100, true);
-        add(out, "learn.xp500", "💎", "Scholar", "Earn 500 XP", 5, ldb.totalXp(), 500, true);
-        add(out, "learn.streak7", "📅", "Habit", "Learn 7 days in a row", 3, ldb.bestStreak(), 7, true);
+        add(out, "learn.lesson1", R.drawable.ic_book, "First lesson", "Finish a lesson in Learn", 1, ldb.lessonsDone(), 1, true);
+        add(out, "learn.perfect", R.drawable.ic_sparkle, "Flawless", "Finish a lesson with no mistakes", 4, ldb.perfectLessons(), 1, true);
+        add(out, "learn.unit", R.drawable.ic_school, "Graduate", "Finish every lesson in a unit", 2, unitsDone(c, ldb, 1), 1, true);
+        add(out, "learn.master", R.drawable.ic_star, "Master", "Get 3 stars on every lesson in a unit", 4, unitsDone(c, ldb, 3), 1, true);
+        add(out, "learn.xp100", R.drawable.ic_bulb, "Curious", "Earn 100 XP", 0, ldb.totalXp(), 100, true);
+        add(out, "learn.xp500", R.drawable.ic_diamond, "Scholar", "Earn 500 XP", 5, ldb.totalXp(), 500, true);
+        add(out, "learn.streak7", R.drawable.ic_calendar, "Habit", "Learn 7 days in a row", 3, ldb.bestStreak(), 7, true);
         // Once earned, always earned: the weekly crown can't be taken back.
         Set<String> seen = prefs(c).getStringSet("seen", new HashSet<>());
         for (Badge b : out) if (seen.contains(b.id)) b.have = Math.max(b.have, b.need);
