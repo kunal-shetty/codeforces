@@ -97,14 +97,20 @@ public class Sync {
         JSONArray subs = CfApi.getArray("user.status", "handle=" + h + "&from=1&count=200");
         long weekAgo = System.currentTimeMillis() / 1000 - 7L * 24 * 3600;
         HashSet<String> solved = new HashSet<String>();
-        for (int i = 0; i < subs.length(); i++) {
+        int[] days = new int[7];
+        // Oldest first, so each problem counts on the day it was first solved.
+        for (int i = subs.length() - 1; i >= 0; i--) {
             JSONObject o = subs.getJSONObject(i);
             JSONObject p = o.optJSONObject("problem");
             if (p == null || !"OK".equals(o.optString("verdict"))) continue;
-            if (o.optLong("creationTimeSeconds", 0) < weekAgo) continue;
-            solved.add(p.optInt("contestId", 0) + p.optString("index") + p.optString("name"));
+            long t = o.optLong("creationTimeSeconds", 0);
+            if (t < weekAgo) continue;
+            if (solved.add(p.optInt("contestId", 0) + p.optString("index") + p.optString("name"))) {
+                int slot = Db.weekSlot(t);
+                if (slot >= 0) days[slot]++;
+            }
         }
-        db.putFriend(u.optString("handle", handle), u.optInt("rating", 0), u.optString("rank", "unrated"), solved.size());
+        db.putFriend(u.optString("handle", handle), u.optInt("rating", 0), u.optString("rank", "unrated"), solved.size(), u.optInt("maxRating", 0), days);
     }
 
     private static void doSync(Context app, boolean forceProblems) throws Exception {
