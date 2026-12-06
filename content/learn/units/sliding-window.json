@@ -213,6 +213,105 @@
           "why": "Two forward-only pointers frame the window."
         }
       ]
+    },
+    {
+      "id": "sliding-window.3",
+      "title": "Windows with counts",
+      "steps": [
+        {
+          "type": "card",
+          "title": "At most k different values",
+          "body": "Keep a count of each value in the window and how many values have a count above 0. When that goes over k, shrink from the left.",
+          "code": "unordered_map<int, int> cnt;\nint l = 0, distinct = 0, best = 0;\nfor (int r = 0; r < n; r++) {\n    if (cnt[a[r]]++ == 0) distinct++;\n    while (distinct > k)\n        if (--cnt[a[l++]] == 0) distinct--;\n    best = max(best, r - l + 1);\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: a = [1, 2, 1, 3, 4], k = 2",
+          "array": ["1", "2", "1", "3", "4"],
+          "frames": [
+            {"l": 0, "r": 0, "range": [0, 0], "note": "{1}. 1 value, length 1"},
+            {"l": 0, "r": 1, "range": [0, 1], "note": "{1, 2}. 2 values, length 2"},
+            {"l": 0, "r": 2, "range": [0, 2], "note": "{1, 2, 1}. Still 2 values. best = 3"},
+            {"l": 0, "r": 3, "range": [0, 3], "note": "Add 3: 3 values. Too many, shrink"},
+            {"l": 2, "r": 3, "range": [2, 3], "note": "Dropping 1 isn't enough (one 1 left). Drop 2 too: {1, 3}"},
+            {"l": 3, "r": 4, "range": [3, 4], "note": "Add 4, drop 1: {3, 4}. best stays 3"}
+          ]
+        },
+        {
+          "type": "blank",
+          "prompt": "A value leaves the window for good",
+          "code": "if (--cnt[a[l++]] == 0) ___;",
+          "options": ["distinct--", "distinct++", "best--"],
+          "answer": 0,
+          "why": "Its count hit 0, so there's one value fewer in the window."
+        },
+        {
+          "type": "type",
+          "prompt": "a = [1, 1, 2, 2, 3], k = 2. Longest window?",
+          "answer": "4",
+          "why": "[1, 1, 2, 2]. Adding the 3 would make 3 different values.",
+          "hint": "Which value would you leave out?"
+        },
+        {
+          "type": "card",
+          "title": "Shortest window with sum ≥ S",
+          "body": "All numbers positive. Grow with r. While the sum is still ≥ S, record the length and shrink from the left, looking for something shorter.",
+          "code": "int l = 0, best = INT_MAX;\nlong long sum = 0;\nfor (int r = 0; r < n; r++) {\n    sum += a[r];\n    while (sum >= S) {\n        best = min(best, r - l + 1);\n        sum -= a[l++];\n    }\n}"
+        },
+        {
+          "type": "tap",
+          "prompt": "a = [2, 3, 1, 2, 4, 3], S = 7. Tap the shortest window with sum ≥ 7.",
+          "array": ["2", "3", "1", "2", "4", "3"],
+          "answer": [4, 5],
+          "why": "4 + 3 = 7 with only 2 numbers. No single number reaches 7.",
+          "hint": "Look for two big numbers next to each other."
+        },
+        {
+          "type": "choice",
+          "prompt": "Count the windows with at most k values. What do you add at each r?",
+          "options": ["r − l + 1", "1", "best", "distinct"],
+          "answer": 0,
+          "why": "Every window that ends at r and starts anywhere from l to r is fine: that's r − l + 1 of them.",
+          "hint": "How many start points work for this r?"
+        },
+        {
+          "type": "type",
+          "prompt": "a = [1, 2, 3], at most 3 different values. How many windows?",
+          "answer": "6",
+          "why": "Each one fits: 1 + 2 + 3 = 6.",
+          "hint": "Every subarray fits here."
+        },
+        {
+          "type": "choice",
+          "prompt": "Count windows with exactly k values. A neat trick?",
+          "options": ["atMost(k) − atMost(k − 1)", "atMost(k) · 2", "atMost(k + 1)", "Not possible with windows"],
+          "answer": 0,
+          "why": "Exactly k windows are the ones counted by at most k but not by at most k − 1."
+        },
+        {
+          "type": "order",
+          "prompt": "At most k values",
+          "lines": [
+            "for (int r = 0; r < n; r++) {",
+            "if (cnt[a[r]]++ == 0) distinct++;",
+            "while (distinct > k)",
+            "if (--cnt[a[l++]] == 0) distinct--;",
+            "best = max(best, r - l + 1);",
+            "}"
+          ],
+          "why": "Add, fix, measure: the same shape as every grow and shrink window."
+        },
+        {
+          "type": "match",
+          "prompt": "Match the goal to the move",
+          "pairs": [
+            ["Longest valid", "measure after shrinking"],
+            ["Shortest valid", "measure while shrinking"],
+            ["Count valid", "add r − l + 1"]
+          ],
+          "why": "Where you measure is what changes."
+        }
+      ]
     }
   ]
 }
