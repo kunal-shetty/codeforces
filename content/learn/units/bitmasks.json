@@ -1,0 +1,204 @@
+{
+  "id": "bitmasks",
+  "title": "Bitmasks",
+  "summary": "Sets as numbers, and every subset in one loop",
+  "icon": "⊕",
+  "color": "sky",
+  "practice": {"cf": "bitmasks", "lc": "Bit Manipulation"},
+  "lessons": [
+    {
+      "id": "bitmasks.1",
+      "title": "Bits as a set",
+      "steps": [
+        {
+          "type": "card",
+          "title": "A number is a set",
+          "body": "Bit i of mask says if item i is in the set. With n items, the numbers 0 to 2ⁿ − 1 are all the subsets.",
+          "code": "int mask = 13;       // 1101: items 0, 2, 3\nmask >> i & 1        // is item i in?\nmask | 1 << i        // add item i\nmask & ~(1 << i)     // remove item i"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: mask = 13, bit by bit",
+          "array": ["1", "0", "1", "1"],
+          "frames": [
+            {"i": 0, "note": "Cell i is bit i. Bit 0 of 13 is 1: item 0 is in"},
+            {"i": 1, "note": "Bit 1 is 0: item 1 is out"},
+            {"i": 2, "note": "Bit 2 is 1: item 2 is in"},
+            {"i": 3, "note": "Bit 3 is 1. 13 = 1 + 4 + 8"},
+            {"array": ["1", "1", "1", "1"], "i": 1, "note": "mask | 1 << 1 adds item 1. Now 15"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "Which number is the set {0, 1, 3}?",
+          "answer": "11",
+          "why": "1 + 2 + 8 = 11."
+        },
+        {
+          "type": "choice",
+          "prompt": "mask = 6, binary 110. Which items are in it?",
+          "options": ["1 and 2", "0 and 1", "Only 6", "0 and 2"],
+          "answer": 0,
+          "why": "6 = 2 + 4, so bits 1 and 2 are set."
+        },
+        {
+          "type": "blank",
+          "prompt": "Is item i in the mask?",
+          "code": "if (mask >> i ___ 1)",
+          "options": ["&", "|", "^"],
+          "answer": 0,
+          "why": "Shift bit i down to place 0, then & 1 keeps only that bit."
+        },
+        {
+          "type": "card",
+          "title": "Loop over every subset",
+          "body": "mask from 0 to 2ⁿ − 1 visits each subset once. With n = 20 that's about a million: fine. With n = 40 it's far too many.",
+          "code": "for (int mask = 0; mask < (1 << n); mask++) {\n    long long sum = 0;\n    for (int i = 0; i < n; i++)\n        if (mask >> i & 1) sum += a[i];\n    if (sum == target) found = true;\n}"
+        },
+        {
+          "type": "type",
+          "prompt": "How many subsets does a set of 5 items have?",
+          "answer": "32",
+          "why": "Each item is in or out: 2⁵ = 32, counting the empty set."
+        },
+        {
+          "type": "choice",
+          "prompt": "That loop with n = 20. About how many steps?",
+          "options": ["2 · 10⁷", "400", "10⁶⁰", "20"],
+          "answer": 0,
+          "why": "2²⁰ is about 10⁶ masks, times 20 bits each."
+        },
+        {
+          "type": "choice",
+          "prompt": "Biggest n where trying all 2ⁿ subsets is still fast?",
+          "options": ["About 20 to 25", "About 60", "About 1000", "About 5"],
+          "answer": 0,
+          "why": "2²⁵ is about 3 · 10⁷. Every extra item doubles the work."
+        },
+        {
+          "type": "order",
+          "prompt": "Subset sum by brute force",
+          "lines": [
+            "for (int mask = 0; mask < (1 << n); mask++) {",
+            "long long sum = 0;",
+            "for (int i = 0; i < n; i++)",
+            "if (mask >> i & 1) sum += a[i];",
+            "if (sum == target) found = true;",
+            "}"
+          ],
+          "why": "Each mask is one subset; add up the items whose bit is set."
+        },
+        {
+          "type": "choice",
+          "prompt": "What does x & (x − 1) do?",
+          "options": ["Removes the lowest 1 bit", "Doubles x", "Sets every bit", "Flips bit 0"],
+          "answer": 0,
+          "why": "x − 1 flips the lowest 1 and the zeros below it, so & clears just that 1."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each expression",
+          "pairs": [
+            ["1 << i", "only bit i set"],
+            ["mask | 1 << i", "add item i"],
+            ["mask >> i & 1", "is item i in?"]
+          ],
+          "why": "Three moves cover almost every bitmask trick."
+        }
+      ]
+    },
+    {
+      "id": "bitmasks.2",
+      "title": "XOR tricks",
+      "steps": [
+        {
+          "type": "card",
+          "title": "XOR: same is 0",
+          "body": "a ^ a = 0 and a ^ 0 = a, in any order. So if every number appears twice except one, XOR them all and only the lonely one is left.",
+          "code": "int x = 0;\nfor (int v : a) x ^= v;\n// x appears once"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: find the lonely number",
+          "array": [4, 1, 2, 1, 2],
+          "frames": [
+            {"i": 0, "note": "x = 0 ^ 4 = 4"},
+            {"i": 1, "note": "x = 4 ^ 1 = 5"},
+            {"i": 2, "note": "x = 5 ^ 2 = 7"},
+            {"i": 3, "note": "x = 7 ^ 1 = 6. The two 1s cancel"},
+            {"i": 4, "note": "x = 6 ^ 2 = 4. The 2s cancel too. Answer 4"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "XOR of [7, 3, 5, 3, 7]?",
+          "answer": "5",
+          "why": "The 7s and the 3s cancel, leaving 5."
+        },
+        {
+          "type": "choice",
+          "prompt": "5 ^ 3 = ?",
+          "options": ["6", "8", "2", "7"],
+          "answer": 0,
+          "why": "101 ^ 011 = 110, which is 6."
+        },
+        {
+          "type": "blank",
+          "prompt": "Swap with no spare variable",
+          "code": "a ^= b; b ^= a; a ^= ___;",
+          "options": ["b", "a", "0"],
+          "answer": 0,
+          "why": "After the first two steps b holds the old a, and a ^ b gives back the old b."
+        },
+        {
+          "type": "card",
+          "title": "Counting bits",
+          "body": "__builtin_popcount(x) counts the 1 bits. A power of two has exactly one 1 bit, so x > 0 and x & (x − 1) == 0 tests for it.",
+          "code": "__builtin_popcount(13);   // 3\n__builtin_popcountll(x);  // for long long\nbool pow2 = x > 0 && (x & (x - 1)) == 0;"
+        },
+        {
+          "type": "type",
+          "prompt": "__builtin_popcount(255)?",
+          "answer": "8",
+          "why": "255 is 11111111: eight 1 bits."
+        },
+        {
+          "type": "choice",
+          "prompt": "Which one tests for a power of two?",
+          "options": ["x > 0 and (x & (x − 1)) == 0", "x % 2 == 0", "(x ^ x) == 0", "(x | 1) == x"],
+          "answer": 0,
+          "why": "Clearing the only 1 bit leaves 0. Even numbers like 6 fail it."
+        },
+        {
+          "type": "card",
+          "title": "The missing number",
+          "body": "a holds the numbers 0 to n with one missing. XOR every index and every value: pairs cancel and the missing one stays.",
+          "code": "int x = n;\nfor (int i = 0; i < n; i++) x ^= i ^ a[i];"
+        },
+        {
+          "type": "type",
+          "prompt": "a = [3, 0, 1] holds 0 to 3 with one missing. Which?",
+          "answer": "2",
+          "why": "0, 1 and 3 each appear as a value and as an index or n. 2 has no partner."
+        },
+        {
+          "type": "choice",
+          "prompt": "XOR of all numbers from 1 to 4?",
+          "options": ["4", "10", "0", "1"],
+          "answer": 0,
+          "why": "1 ^ 2 = 3, 3 ^ 3 = 0, 0 ^ 4 = 4."
+        },
+        {
+          "type": "match",
+          "prompt": "Match the rule",
+          "pairs": [
+            ["a ^ a", "0"],
+            ["a ^ 0", "a"],
+            ["x & (x − 1)", "drops the lowest 1"]
+          ],
+          "why": "These identities power most XOR puzzles."
+        }
+      ]
+    }
+  ]
+}
