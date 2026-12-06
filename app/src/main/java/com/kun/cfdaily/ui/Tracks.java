@@ -77,6 +77,7 @@ public class Tracks {
             count.setText(maxed ? stars + solved + " solved" : stars + solved + " / " + goal);
             count.setTextSize(13);
             count.setTextColor(a.getColor(R.color.text));
+            Ui.glyphs(count);
             count.setAlpha(0.7f);
             tile.addView(count);
             // Progress bar: a track and a fill in the pattern's colour.
