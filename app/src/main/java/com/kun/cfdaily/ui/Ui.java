@@ -84,6 +84,7 @@ public class Ui {
         tv.setText(text);
         tv.setTextColor(color);
         tint(tv, color, 8, dark ? 0x30 : 0x22);
+        glyphs(tv);
     }
 
     /** 19197 becomes 19.2K. */
@@ -144,6 +145,50 @@ public class Ui {
     /** Strong colour for the same unit: icons, bars, accents. */
     public static int unitInk(Context c, String color) {
         return c.getColor(UNIT_INKS[unitIndex(color)]);
+    }
+
+    /** A drawable icon tinted to a colour, at a size in dp. */
+    public static android.graphics.drawable.Drawable icon(Context c, int res, int color, float sizeDp) {
+        android.graphics.drawable.Drawable d = c.getDrawable(res).mutate();
+        d.setTint(color);
+        int px = dp(c, sizeDp);
+        d.setBounds(0, 0, px, px);
+        return d;
+    }
+
+    /** Swaps ✓ ★ ☆ in a label for vector icons: ticks in the text colour, stars amber (empty ones faint). Call after setText and setTextColor. */
+    public static void glyphs(TextView tv) {
+        CharSequence s = tv.getText();
+        Context c = tv.getContext();
+        android.text.SpannableStringBuilder b = null;
+        int size = Math.round(tv.getTextSize() * 1.05f);
+        int align = android.os.Build.VERSION.SDK_INT >= 29 ? android.text.style.DynamicDrawableSpan.ALIGN_CENTER : android.text.style.DynamicDrawableSpan.ALIGN_BASELINE;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            int res, color;
+            if (ch == '\u2713') {
+                res = R.drawable.ic_check;
+                color = tv.getCurrentTextColor();
+            } else if (ch == '\u2605') {
+                res = R.drawable.ic_star;
+                color = c.getColor(R.color.amber);
+            } else if (ch == '\u2606') {
+                res = R.drawable.ic_star;
+                color = c.getColor(R.color.faint);
+            } else continue;
+            if (b == null) b = new android.text.SpannableStringBuilder(s);
+            android.graphics.drawable.Drawable d = c.getDrawable(res).mutate();
+            d.setTint(color);
+            d.setBounds(0, 0, size, size);
+            b.setSpan(new android.text.style.ImageSpan(d, align), i, i + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (b != null) tv.setText(b);
+    }
+
+    /** Puts an icon before a TextView's text. */
+    public static void iconStart(TextView tv, int res, int color, float sizeDp) {
+        tv.setCompoundDrawablesRelative(icon(tv.getContext(), res, color, sizeDp), null, null, null);
+        tv.setCompoundDrawablePadding(dp(tv.getContext(), 8));
     }
 
     public static void open(Context c, String url) {
