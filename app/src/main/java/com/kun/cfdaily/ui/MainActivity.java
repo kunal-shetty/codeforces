@@ -18,7 +18,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import com.kun.cfdaily.R;
-import com.kun.cfdaily.data.Cloud;
+import com.kun.cfdaily.data.Badges;
 import com.kun.cfdaily.data.Db;
 import com.kun.cfdaily.data.Mode;
 import com.kun.cfdaily.data.Reminders;
@@ -144,26 +144,32 @@ public class MainActivity extends Activity {
         select(db.kv("handle", "").length() == 0 ? TAB_PROFILE : (state != null ? state.getInt("tab", TAB_TODAY) : TAB_TODAY));
         long last = db.kvLong("last_sync", 0);
         if (System.currentTimeMillis() - last > 6L * 3600 * 1000) startSync(false);
-        // Also after a restore: Android may have killed the app while the browser was open.
-        // handleLink clears the link, so a rotation doesn't replay it.
-        handleLink(getIntent());
-        Cloud.sync(this, null);
+        openTabFrom(getIntent());
     }
+
+    /** The widget's XP ring opens the Learn tab. */
+    public static final String EXTRA_TAB = "tab";
 
     @Override
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
-        handleLink(intent);
+        openTabFrom(intent);
     }
 
-    /** upsolve://auth?code=… : the browser coming back from Google sign-in. */
-    private void handleLink(android.content.Intent intent) {
-        android.net.Uri uri = intent == null ? null : intent.getData();
-        if (uri == null || !"upsolve".equals(uri.getScheme()) || !"auth".equals(uri.getHost())) return;
-        intent.setData(null);
+    private void openTabFrom(android.content.Intent intent) {
+        int tab = intent == null ? -1 : intent.getIntExtra(EXTRA_TAB, -1);
+        if (tab < 0 || tab >= screens.length || Db.get(this).kv("handle", "").length() == 0) return;
+        intent.removeExtra(EXTRA_TAB);
         hideSheet();
-        select(TAB_LEARN);
-        ((LearnScreen) screens[TAB_LEARN]).googleReturned(uri);
+        select(tab);
+    }
+
+    /** Tells you about badges earned since you last looked, once each. */
+    public void announceBadges() {
+        java.util.List<Badges.Badge> fresh = Badges.fresh(this);
+        if (fresh.isEmpty()) return;
+        Badges.Badge b = fresh.get(0);
+        snack(b.emoji + "  New badge: " + b.name + (fresh.size() > 1 ? "  +" + (fresh.size() - 1) + " more" : ""));
     }
 
     @Override
@@ -180,6 +186,7 @@ public class MainActivity extends Activity {
         ticker.removeCallbacks(tick);
         ticker.postDelayed(tick, 30000);
         quickCheck();
+        announceBadges();
     }
 
     @Override
@@ -213,6 +220,7 @@ public class MainActivity extends Activity {
             if (!alive) return;
             progress.setVisibility(Sync.isRunning() ? View.VISIBLE : View.GONE);
             if (error == null && current >= 0) screens[current].refresh();
+            if (error == null) announceBadges();
         });
         if (started) progress.setVisibility(View.VISIBLE);
     }
@@ -248,6 +256,7 @@ public class MainActivity extends Activity {
             if (error != null) snack("Sync failed: " + error);
             else if (manual) snack("Synced");
             if (current >= 0) screens[current].refresh();
+            if (error == null) ticker.postDelayed(this::announceBadges, manual ? 2600 : 0);
         });
         if (started || Sync.isRunning()) progress.setVisibility(View.VISIBLE);
     }
