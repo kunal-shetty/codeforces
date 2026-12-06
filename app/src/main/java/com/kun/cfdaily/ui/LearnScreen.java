@@ -2,17 +2,14 @@ package com.kun.cfdaily.ui;
 
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.kun.cfdaily.R;
-import com.kun.cfdaily.data.Cloud;
 import com.kun.cfdaily.data.LearnDb;
 import com.kun.cfdaily.data.Lessons;
 import com.kun.cfdaily.data.Lessons.Lesson;
@@ -22,13 +19,11 @@ import com.kun.cfdaily.data.Mode;
 import com.kun.cfdaily.data.Models.Problem;
 
 import java.util.List;
-import java.util.Locale;
 
 /** Learn tab: bite-size lessons per topic, then real problems on the same topic. */
 public class LearnScreen extends Screen {
 
     private final LinearLayout units;
-    private boolean syncing;
 
     public LearnScreen(MainActivity a) {
         super(a, R.layout.screen_learn);
@@ -63,114 +58,161 @@ public class LearnScreen extends Screen {
 
         units.removeAllViews();
         for (Track t : Lessons.tracks(a)) {
-            TextView head = new TextView(a, null, 0, R.style.Heading);
-            head.setText(t.title);
+            int cleared = 0;
+            for (Unit u : t.units) if (unitDone(u, ldb)) cleared++;
+            LinearLayout head = new LinearLayout(a);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name = new TextView(a, null, 0, R.style.Heading);
+            name.setText(t.title);
+            head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            TextView count = new TextView(a, null, 0, R.style.Badge);
+            Ui.badge(count, (cleared == t.units.size() ? "✓ " : "") + cleared + "/" + t.units.size(), a.getColor(cleared == t.units.size() ? R.color.mint : R.color.subtext));
+            head.addView(count);
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             hp.topMargin = Ui.dp(a, 10);
-            hp.bottomMargin = Ui.dp(a, 12);
             hp.leftMargin = Ui.dp(a, 4);
+            hp.rightMargin = Ui.dp(a, 4);
             units.addView(head, hp);
-            for (Unit u : t.units) units.addView(unitCard(u, ldb));
+            PathMap map = path(t, ldb);
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            mp.bottomMargin = Ui.dp(a, 8);
+            units.addView(map, mp);
+            if (entering) {
+                for (int i = 0; i < map.count(); i++) {
+                    View b = map.bubbleAt(i);
+                    b.setScaleX(0);
+                    b.setScaleY(0);
+                    b.animate().scaleX(1).scaleY(1).setStartDelay(150 + 90L * i).setDuration(380)
+                            .setInterpolator(new android.view.animation.OvershootInterpolator(2f));
+                }
+            }
         }
         if (entering) {
             for (int i = 0; i < units.getChildCount(); i++) {
                 View v = units.getChildAt(i);
                 v.setAlpha(0);
-                v.setTranslationY(Ui.dp(a, 28));
-                v.animate().alpha(1).translationY(0).setStartDelay(120 + 70L * i).setDuration(340)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f));
+                v.animate().alpha(1).setStartDelay(80 + 60L * i).setDuration(300);
             }
         }
-        account();
+    }
+
+    private static boolean unitDone(Unit u, LearnDb ldb) {
+        if (u.lessons.isEmpty()) return false;
+        for (Lesson l : u.lessons) if (ldb.stars(l.id) == 0) return false;
+        return true;
+    }
+
+    /**
+     * The track as a winding road. A unit opens once the one before it is finished;
+     * a unit you've already started stays open whatever happens before it.
+     */
+    private PathMap path(Track t, LearnDb ldb) {
+        PathMap map = new PathMap(a);
+        boolean prevDone = true, currentShown = false;
+        Unit prev = null;
+        for (final Unit u : t.units) {
+            int ink = Ui.unitInk(a, u.color);
+            int done = 0, stars = 0;
+            for (Lesson l : u.lessons) {
+                int st = ldb.stars(l.id);
+                if (st > 0) done++;
+                stars += st;
+            }
+            boolean finished = done == u.lessons.size() && done > 0;
+            boolean open = prevDone || done > 0;
+            boolean current = open && !finished && !currentShown;
+            if (current) currentShown = true;
+
+            FrameLayout bubble = new FrameLayout(a);
+            bubble.setClipChildren(false);
+            RingView ring = new RingView(a, null);
+            ring.style(a.getColor(R.color.hairline), ink, 6);
+            ring.set(u.lessons.isEmpty() ? 0 : done / (float) u.lessons.size());
+            bubble.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            TextView face = new TextView(a);
+            face.setGravity(Gravity.CENTER);
+            face.setText(open ? u.icon : "🔒");
+            face.setTextSize(open ? 26 : 20);
+            face.setTypeface(a.getResources().getFont(R.font.hg_extrabold));
+            face.setTextColor(open ? 0xFFFFFFFF : a.getColor(R.color.faint));
+            GradientDrawable dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(open ? ink : a.getColor(R.color.raised));
+            face.setBackground(dot);
+            face.setElevation(open ? Ui.dp(a, 3) : 0);
+            FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            fp.setMargins(Ui.dp(a, 11), Ui.dp(a, 11), Ui.dp(a, 11), Ui.dp(a, 11));
+            bubble.addView(face, fp);
+            if (finished) {
+                TextView check = new TextView(a);
+                check.setText("✓");
+                check.setGravity(Gravity.CENTER);
+                check.setTextSize(13);
+                check.setTypeface(a.getResources().getFont(R.font.hg_extrabold));
+                check.setTextColor(0xFF15141A);
+                GradientDrawable g = new GradientDrawable();
+                g.setShape(GradientDrawable.OVAL);
+                g.setColor(0xFFFFC24D);
+                check.setBackground(g);
+                check.setElevation(Ui.dp(a, 4));
+                FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(Ui.dp(a, 26), Ui.dp(a, 26), Gravity.TOP | Gravity.END);
+                bubble.addView(check, kp);
+            }
+
+            LinearLayout label = new LinearLayout(a);
+            label.setOrientation(LinearLayout.VERTICAL);
+            label.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView title = new TextView(a);
+            title.setText(u.title);
+            title.setGravity(Gravity.CENTER);
+            title.setMaxLines(2);
+            title.setTextSize(14);
+            title.setTypeface(a.getResources().getFont(R.font.hg_semibold));
+            title.setTextColor(a.getColor(open ? R.color.text : R.color.faint));
+            title.setPadding(Ui.dp(a, 10), Ui.dp(a, 3), Ui.dp(a, 10), Ui.dp(a, 3));
+            Ui.tint(title, a.getColor(R.color.bg), 100, 0xFF);
+            label.addView(title);
+            TextView sub = new TextView(a);
+            sub.setGravity(Gravity.CENTER);
+            sub.setTextSize(12);
+            sub.setTypeface(a.getResources().getFont(R.font.hg_semibold));
+            if (current) {
+                sub.setText(done == 0 ? "START" : "CONTINUE");
+                sub.setTextColor(0xFFFFFFFF);
+                sub.setLetterSpacing(0.08f);
+                sub.setPadding(Ui.dp(a, 12), Ui.dp(a, 4), Ui.dp(a, 12), Ui.dp(a, 4));
+                sub.setBackground(pill(ink));
+                breathe(face);
+            } else {
+                sub.setText(finished ? stars(Math.round(stars / (float) u.lessons.size())) : open ? done + "/" + u.lessons.size() : "Locked");
+                sub.setTextColor(finished ? a.getColor(R.color.amber) : a.getColor(open ? R.color.subtext : R.color.faint));
+            }
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sp.topMargin = Ui.dp(a, 4);
+            label.addView(sub, sp);
+
+            final Unit before = prev;
+            if (open) {
+                if (!current) bubble.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(a, R.animator.press));
+                bubble.setOnClickListener(v -> openUnit(u));
+            } else {
+                bubble.setOnClickListener(v -> {
+                    v.animate().cancel();
+                    android.animation.ObjectAnimator.ofFloat(v, "translationX", 0, -14, 14, -9, 9, -4, 0).setDuration(380).start();
+                    a.snack("Finish " + (before == null ? "the unit before" : before.title) + " to unlock");
+                });
+            }
+            map.add(bubble, label, ink, finished);
+            prevDone = finished;
+            prev = u;
+        }
+        return map;
     }
 
     /** First lesson of the unit not done yet, or -1 when all are done. */
     private static int nextLesson(Unit u, LearnDb ldb) {
         for (Lesson l : u.lessons) if (ldb.stars(l.id) == 0) return l.index;
         return -1;
-    }
-
-    private View unitCard(final Unit u, LearnDb ldb) {
-        int fill = Ui.unitFill(a, u.color), ink = Ui.unitInk(a, u.color);
-        int done = 0, stars = 0;
-        for (Lesson l : u.lessons) {
-            int s = ldb.stars(l.id);
-            if (s > 0) done++;
-            stars += s;
-        }
-
-        LinearLayout card = new LinearLayout(a);
-        card.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(a, 18);
-        card.setPadding(pad, pad, pad, pad);
-        Ui.tint(card, fill, 24, 0xFF);
-        card.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(a, R.animator.press));
-
-        LinearLayout top = new LinearLayout(a);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView icon = new TextView(a);
-        icon.setText(u.icon);
-        icon.setTextSize(24);
-        icon.setTypeface(a.getResources().getFont(R.font.hg_extrabold));
-        icon.setTextColor(0xFFFFFFFF);
-        icon.setGravity(Gravity.CENTER);
-        GradientDrawable dot = new GradientDrawable();
-        dot.setShape(GradientDrawable.OVAL);
-        dot.setColor(ink);
-        icon.setBackground(dot);
-        top.addView(icon, new LinearLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52)));
-
-        LinearLayout texts = new LinearLayout(a);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        TextView title = new TextView(a);
-        title.setText(u.title);
-        title.setTextSize(18);
-        title.setTypeface(a.getResources().getFont(R.font.hg_extrabold));
-        title.setTextColor(a.getColor(R.color.text));
-        texts.addView(title);
-        TextView sub = new TextView(a);
-        sub.setText(u.summary);
-        sub.setTextSize(13);
-        sub.setTextColor(a.getColor(R.color.text));
-        sub.setAlpha(0.7f);
-        texts.addView(sub);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        tp.leftMargin = Ui.dp(a, 14);
-        top.addView(texts, tp);
-        card.addView(top);
-
-        // Progress: bar plus lessons done and stars.
-        LinearLayout bottom = new LinearLayout(a);
-        bottom.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout bar = new FrameLayout(a);
-        Ui.tint(bar, ink, 4, 0x33);
-        View part = new View(a);
-        Ui.tint(part, ink, 4, 0xFF);
-        bar.addView(part, new FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT));
-        final float frac = u.lessons.isEmpty() ? 0 : done / (float) u.lessons.size();
-        bar.post(() -> {
-            part.getLayoutParams().width = Math.round(bar.getWidth() * frac);
-            part.requestLayout();
-        });
-        bottom.addView(bar, new LinearLayout.LayoutParams(0, Ui.dp(a, 8), 1));
-        TextView count = new TextView(a);
-        boolean all = done == u.lessons.size();
-        count.setText(all ? "✓ " + stars + "★" : done + "/" + u.lessons.size());
-        count.setTextSize(13);
-        count.setTypeface(a.getResources().getFont(R.font.hg_semibold));
-        count.setTextColor(ink);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cp.leftMargin = Ui.dp(a, 12);
-        bottom.addView(count, cp);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.topMargin = Ui.dp(a, 16);
-        card.addView(bottom, bp);
-
-        card.setOnClickListener(v -> openUnit(u));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(a, 12);
-        card.setLayoutParams(lp);
-        return card;
     }
 
     /** Sheet with the unit's lessons (each unlocks the next) and real problems on the topic. */
@@ -180,6 +222,13 @@ public class LearnScreen extends Screen {
         int next = nextLesson(u, ldb);
         LinearLayout list = new LinearLayout(a);
         list.setOrientation(LinearLayout.VERTICAL);
+        if (u.summary.length() > 0) {
+            TextView about = new TextView(a, null, 0, R.style.Body);
+            about.setText(u.summary);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ap.bottomMargin = Ui.dp(a, 12);
+            list.addView(about, ap);
+        }
 
         for (final Lesson l : u.lessons) {
             int stars = ldb.stars(l.id);
@@ -310,140 +359,4 @@ public class LearnScreen extends Screen {
         return g;
     }
 
-    // ---------------------------------------------------------------- account and backup
-
-    private void account() {
-        View card = root.findViewById(R.id.ln_account);
-        if (!Cloud.configured()) {
-            card.setVisibility(View.GONE);
-            return;
-        }
-        card.setVisibility(View.VISIBLE);
-        TextView avatar = root.findViewById(R.id.ln_avatar);
-        TextView title = root.findViewById(R.id.ln_account_title);
-        TextView sub = root.findViewById(R.id.ln_account_sub);
-        TextView btn = root.findViewById(R.id.ln_account_btn);
-        GradientDrawable dot = new GradientDrawable();
-        dot.setShape(GradientDrawable.OVAL);
-        if (Cloud.signedIn(a)) {
-            String name = Cloud.name(a).length() > 0 ? Cloud.name(a) : Cloud.email(a);
-            avatar.setText(name.substring(0, 1).toUpperCase(Locale.ROOT));
-            avatar.setTextColor(0xFFFFFFFF);
-            dot.setColor(a.getColor(R.color.violet));
-            title.setText(name);
-            long last = Cloud.lastSync(a);
-            sub.setText(syncing ? "Backing up…" : last == 0 ? Cloud.email(a) : "Backed up " + Ui.span(System.currentTimeMillis() - last) + " ago");
-            btn.setText("Sync");
-            btn.setOnClickListener(v -> syncNow());
-            card.setOnClickListener(v -> a.showSheet("Account", body(Cloud.email(a)), "Sign out", () -> {
-                Cloud.signOut(a);
-                a.snack("Signed out");
-                refresh();
-            }));
-        } else {
-            avatar.setText("☁");
-            avatar.setTextColor(a.getColor(R.color.blue));
-            dot.setColor(a.getColor(R.color.p_sky));
-            title.setText("Back up your progress");
-            sub.setText("Keep XP and lessons on every phone");
-            btn.setText("Sign in");
-            btn.setOnClickListener(v -> signIn());
-            card.setOnClickListener(v -> signIn());
-        }
-        avatar.setBackground(dot);
-    }
-
-    private void syncNow() {
-        if (syncing) return;
-        syncing = true;
-        refresh();
-        Cloud.sync(a, error -> {
-            syncing = false;
-            if (error != null) a.snack(error);
-            refresh();
-        });
-    }
-
-    private TextView body(String text) {
-        TextView t = new TextView(a, null, 0, R.style.Body);
-        t.setText(text);
-        return t;
-    }
-
-    private void signIn() {
-        LinearLayout form = new LinearLayout(a);
-        form.setOrientation(LinearLayout.VERTICAL);
-
-        TextView google = new TextView(a, null, 0, R.style.Chip);
-        google.setText("G   Continue with Google");
-        google.setGravity(Gravity.CENTER);
-        google.setTextSize(15);
-        google.setPadding(0, Ui.dp(a, 15), 0, Ui.dp(a, 15));
-        google.setOnClickListener(v -> {
-            a.hideSheet();
-            Ui.open(a, Cloud.googleStartUrl(a).toString());
-        });
-        form.addView(google, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView or = new TextView(a, null, 0, R.style.Label);
-        or.setText("or use email");
-        or.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        op.topMargin = Ui.dp(a, 16);
-        op.bottomMargin = Ui.dp(a, 10);
-        form.addView(or, op);
-
-        final EditText email = new EditText(a, null, 0, R.style.Input);
-        email.setHint("Email");
-        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        form.addView(email, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final EditText password = new EditText(a, null, 0, R.style.Input);
-        password.setHint("Password (8+ characters)");
-        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pp.topMargin = Ui.dp(a, 8);
-        form.addView(password, pp);
-
-        LinearLayout row = new LinearLayout(a);
-        TextView login = new TextView(a, null, 0, R.style.ChipGhost);
-        login.setText("Sign in");
-        TextView create = new TextView(a, null, 0, R.style.ChipGhost);
-        create.setText("Create account");
-        row.addView(login);
-        row.addView(create);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rp.topMargin = Ui.dp(a, 12);
-        form.addView(row, rp);
-
-        login.setOnClickListener(v -> emailSignIn(email, password, false));
-        create.setOnClickListener(v -> emailSignIn(email, password, true));
-        a.showSheet("Back up progress", form, null, null);
-    }
-
-    private void emailSignIn(EditText email, EditText password, boolean create) {
-        String e = email.getText().toString(), p = password.getText().toString();
-        if (e.trim().length() == 0 || p.length() == 0) {
-            a.snack("Enter email and password");
-            return;
-        }
-        a.hideSheet();
-        syncing = true;
-        refresh();
-        Cloud.emailSignIn(a, e, p, create, error -> {
-            syncing = false;
-            a.snack(error != null ? error : create ? "Account created" : "Signed in");
-            refresh();
-        });
-    }
-
-    /** Called by the activity when the browser comes back from Google. */
-    void googleReturned(android.net.Uri uri) {
-        syncing = true;
-        refresh();
-        Cloud.googleFinish(a, uri, error -> {
-            syncing = false;
-            a.snack(error != null ? error : "Signed in as " + Cloud.email(a));
-            refresh();
-        });
-    }
 }
