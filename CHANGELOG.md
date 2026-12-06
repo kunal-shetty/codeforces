@@ -10,9 +10,14 @@ All notable changes to Upsolve. Versions follow `versionName` in `app/build.grad
 - Sound effects generated in code (correct, wrong, combo, stars, lesson done) with a mute button, and read-aloud for idea cards.
 - Combo counter, confetti, shake and pop feedback, and a result screen where stars pop in and XP counts up.
 - XP, a 20 XP daily goal, a learning streak and up to 3 stars per lesson. Each unit links to real unsolved problems with the same tag.
-- Lessons are JSON in `content/learn`, shared by the app and the backend, so new lessons need no Java.
-- **Backend** (`backend/`, FastAPI + Neon Postgres): email and Google sign-in, rotating refresh tokens, and progress backup that merges safely across phones.
-- Sign in from the Learn tab to back up progress (shown when the app is built with a server address).
+- Lessons are JSON in `content/learn`, so new lessons need no Java.
+- Six more units: Sliding Window, BFS and DFS, Dynamic Programming, Greedy, Bitmasks and Modular Arithmetic, in three tracks.
+- **Unlock path**: each track is a winding road of units. A unit opens when the one before it is finished.
+- **Tag radar** on Stats: your 8 most-tried tags as a spider chart, with one-tap drills of unsolved problems near your level for the weakest three.
+- **Badges**: 21 badges for solving, streaks, contests, friends and lessons, with a pop-up when you earn one.
+- **Head to head** on Stats: you against a friend on rating, peak, solves this week and active days, plus a 7-day chart.
+- **Recent ACs** on Stats: your latest accepted problems, with every one grouped by day under See all.
+- Widget: a lesson XP ring that opens Learn, and a countdown to the next contest.
 
 ## [3.1] - 2026-11-17
 
