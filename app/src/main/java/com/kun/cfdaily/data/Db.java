@@ -55,7 +55,7 @@ public class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c, boolean leetcode) {
-        super(c, leetcode ? "lcdaily.db" : "cfdaily.db", null, 5);
+        super(c, leetcode ? "lcdaily.db" : "cfdaily.db", null, 6);
         lc = leetcode;
     }
 
@@ -83,6 +83,8 @@ public class Db extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE IF NOT EXISTS cards(pkey TEXT PRIMARY KEY, back TEXT, source TEXT, box INTEGER, due INTEGER)");
         addColumn(db, "contests", "slug TEXT");
         addColumn(db, "past_contests", "slug TEXT");
+        addColumn(db, "friends", "max_rating INTEGER DEFAULT 0");
+        addColumn(db, "friends", "days TEXT DEFAULT ''");
     }
 
     private static void addColumn(SQLiteDatabase db, String table, String column) {
@@ -754,7 +756,30 @@ public class Db extends SQLiteOpenHelper {
         db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    public void putFriend(String handle, int rating, String rank, int week) {
+    /** Index of a time in a 7-slot week ending today (6 = today), or -1 outside it. */
+    public static int weekSlot(long epochSeconds) {
+        LocalDate day = Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault()).toLocalDate();
+        long ago = LocalDate.now().toEpochDay() - day.toEpochDay();
+        return ago < 0 || ago > 6 ? -1 : (int) (6 - ago);
+    }
+
+    /** Your own solves on each of the last 7 days, oldest first. */
+    public int[] weekDays() {
+        int[] out = new int[7];
+        long since = LocalDate.now().minusDays(6).atStartOfDay(ZoneId.systemDefault()).toEpochSecond();
+        Cursor c = getReadableDatabase().rawQuery("SELECT last_time FROM user_problems WHERE solved=1 AND last_time>=?", new String[]{String.valueOf(since)});
+        try {
+            while (c.moveToNext()) {
+                int slot = weekSlot(c.getLong(0));
+                if (slot >= 0) out[slot]++;
+            }
+        } finally {
+            c.close();
+        }
+        return out;
+    }
+
+    public void putFriend(String handle, int rating, String rank, int week, int maxRating, int[] days) {
         SQLiteDatabase db = getWritableDatabase();
         db.execSQL("DELETE FROM friends WHERE handle=? COLLATE NOCASE", new Object[]{handle});
         ContentValues cv = new ContentValues();
@@ -762,6 +787,10 @@ public class Db extends SQLiteOpenHelper {
         cv.put("rating", rating);
         cv.put("rank", rank);
         cv.put("week", week);
+        cv.put("max_rating", maxRating);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < days.length; i++) sb.append(i > 0 ? "," : "").append(days[i]);
+        cv.put("days", sb.toString());
         cv.put("updated", System.currentTimeMillis());
         db.insert("friends", null, cv);
     }
@@ -772,7 +801,7 @@ public class Db extends SQLiteOpenHelper {
 
     public List<Friend> friends() {
         ArrayList<Friend> out = new ArrayList<Friend>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT handle,rating,rank,week FROM friends ORDER BY handle COLLATE NOCASE", null);
+        Cursor c = getReadableDatabase().rawQuery("SELECT handle,rating,rank,week,IFNULL(max_rating,0),IFNULL(days,''),IFNULL(updated,0) FROM friends ORDER BY handle COLLATE NOCASE", null);
         try {
             while (c.moveToNext()) {
                 Friend f = new Friend();
@@ -780,8 +809,35 @@ public class Db extends SQLiteOpenHelper {
                 f.rating = c.getInt(1);
                 f.rank = c.getString(2);
                 f.week = c.getInt(3);
+                f.maxRating = c.getInt(4);
+                String[] parts = c.getString(5).split(",");
+                // Stored days end on the day they were fetched: slide them so index 6 is today.
+                long fetched = Instant.ofEpochMilli(c.getLong(6)).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay();
+                int shift = (int) Math.max(0, LocalDate.now().toEpochDay() - fetched);
+                for (int i = 0; i < 7 && parts.length == 7; i++) {
+                    if (i + shift > 6) break;
+                    try {
+                        f.days[i] = Integer.parseInt(parts[i + shift]);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
                 out.add(f);
             }
+        } finally {
+            c.close();
+        }
+        return out;
+    }
+
+    /** Accepted problems, newest first: {Problem, first accepted time in epoch seconds}. */
+    public List<Object[]> recentAcs(int limit) {
+        ArrayList<Object[]> out = new ArrayList<Object[]>();
+        String sql = "SELECT " + PCOLS + ",u.last_time FROM user_problems u JOIN problems p ON p.pkey=u.pkey"
+                + " LEFT JOIN bookmarks b ON b.pkey=p.pkey LEFT JOIN notes n ON n.pkey=p.pkey"
+                + " WHERE u.solved=1 AND u.last_time>0 ORDER BY u.last_time DESC LIMIT " + limit;
+        Cursor c = getReadableDatabase().rawQuery(sql, null);
+        try {
+            while (c.moveToNext()) out.add(new Object[]{readProblem(c, 0), c.getLong(10)});
         } finally {
             c.close();
         }
