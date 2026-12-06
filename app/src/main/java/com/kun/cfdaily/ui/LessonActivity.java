@@ -28,7 +28,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.kun.cfdaily.R;
-import com.kun.cfdaily.data.Cloud;
 import com.kun.cfdaily.data.LearnDb;
 import com.kun.cfdaily.data.Lessons;
 import com.kun.cfdaily.data.Lessons.Lesson;
@@ -926,7 +925,6 @@ public class LessonActivity extends Activity {
         if (tts != null) tts.stop();
         final int xp = LearnDb.get(this).complete(lesson.id, mistakes);
         int stars = LearnDb.stars(mistakes);
-        Cloud.sync(this, null);
         setProgress();
         feedback.setVisibility(View.GONE);
         body.removeAllViews();
@@ -989,6 +987,21 @@ public class LessonActivity extends Activity {
             goal.setAlpha(0);
             goal.animate().alpha(1).setStartDelay(2200).setDuration(300);
         }
+
+        java.util.List<com.kun.cfdaily.data.Badges.Badge> fresh = com.kun.cfdaily.data.Badges.fresh(this);
+        if (!fresh.isEmpty()) {
+            com.kun.cfdaily.data.Badges.Badge b = fresh.get(0);
+            TextView badge = text(b.emoji + "  New badge: " + b.name, 15, getColor(com.kun.cfdaily.data.Badges.INKS[b.color]), R.font.hg_extrabold);
+            badge.setGravity(Gravity.CENTER);
+            badge.setPadding(dp(16), dp(10), dp(16), dp(10));
+            Ui.tint(badge, getColor(com.kun.cfdaily.data.Badges.FILLS[b.color]), 100, 0xFF);
+            body.addView(badge, wrap(12));
+            badge.setScaleX(0);
+            badge.setScaleY(0);
+            badge.animate().scaleX(1).scaleY(1).setStartDelay(2600).setDuration(420).setInterpolator(new OvershootInterpolator(2.4f))
+                    .withStartAction(() -> Sfx.play(this, Sfx.STAR, 1.3f));
+        }
+        TodayWidget.updateAll(this);
 
         Sfx.play(this, Sfx.COMPLETE);
         action.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
