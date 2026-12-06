@@ -17,13 +17,15 @@ import android.widget.RemoteViews;
 
 import com.kun.cfdaily.R;
 import com.kun.cfdaily.data.Db;
+import com.kun.cfdaily.data.LearnDb;
+import com.kun.cfdaily.data.Models.Contest;
 import com.kun.cfdaily.data.Models.DailyItem;
 import com.kun.cfdaily.data.Models.Problem;
 import com.kun.cfdaily.data.Recommender;
 
 import java.util.List;
 
-/** Home-screen widget: progress ring, streak flame, today's problems, the next one to solve again, and cards due. */
+/** Home-screen widget: problem and lesson-XP rings, streak flame, today's problems, next contest countdown, revisits and cards due. */
 public class TodayWidget extends AppWidgetProvider {
 
     private static final int[] ROWS = {R.id.w_row0, R.id.w_row1, R.id.w_row2};
@@ -43,6 +45,10 @@ public class TodayWidget extends AppWidgetProvider {
 
     /** Ring drawn into a bitmap, since widgets can't host custom views. */
     private static Bitmap ring(Context c, int done, int total) {
+        return ring(c, total == 0 ? 0 : done / (float) total, total == 0 ? "–" : done + "/" + total, done >= total && total > 0 ? GOOD : 0xFF7CC4FF);
+    }
+
+    private static Bitmap ring(Context c, float frac, String s, int color) {
         float d = c.getResources().getDisplayMetrics().density;
         int size = Math.round(44 * d);
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
@@ -55,16 +61,16 @@ public class TodayWidget extends AppWidgetProvider {
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setColor(0x33FFFFFF);
         cv.drawArc(r, 0, 360, false, p);
-        if (total > 0 && done > 0) {
-            p.setColor(done >= total ? GOOD : 0xFF7CC4FF);
-            cv.drawArc(r, -90, 360f * done / total, false, p);
+        if (frac > 0) {
+            p.setColor(color);
+            cv.drawArc(r, -90, 360f * Math.min(1, frac), false, p);
         }
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
         t.setColor(WHITE);
         t.setTextSize(13 * d);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setTextAlign(Paint.Align.CENTER);
-        String s = total == 0 ? "–" : done + "/" + total;
+        t.setColor(frac >= 1 ? color : WHITE);
         cv.drawText(s, size / 2f, size / 2f - (t.descent() + t.ascent()) / 2, t);
         return b;
     }
@@ -83,7 +89,13 @@ public class TodayWidget extends AppWidgetProvider {
         }
         v.setImageViewBitmap(R.id.w_ring, ring(c, done, items.size()));
         v.setTextViewText(R.id.w_title, "Upsolve");
-        v.setTextViewText(R.id.w_status, items.isEmpty() ? "Sync to get today's set" : done >= items.size() ? "All done today" : (items.size() - done) + " left today");
+        int xp = LearnDb.get(c).todayXp();
+        v.setImageViewBitmap(R.id.w_xp, ring(c, xp / (float) LearnDb.DAILY_GOAL, String.valueOf(Math.min(xp, 999)), 0xFFFFC24D));
+        Intent learn = new Intent(c, MainActivity.class).putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_LEARN)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        v.setOnClickPendingIntent(R.id.w_xp, PendingIntent.getActivity(c, 70, learn, flags));
+        String left = items.isEmpty() ? "Sync to get today's set" : done >= items.size() ? "All done today" : (items.size() - done) + " left today";
+        v.setTextViewText(R.id.w_status, left + "  ·  " + (xp >= LearnDb.DAILY_GOAL ? "XP goal ✓" : xp + "/" + LearnDb.DAILY_GOAL + " XP"));
         v.setTextViewText(R.id.w_streak, "🔥 " + streak);
         v.setOnClickPendingIntent(R.id.w_root, openApp);
 
@@ -106,13 +118,15 @@ public class TodayWidget extends AppWidgetProvider {
             }
         }
 
-        List<Object[]> due = db.revisitsDue(1);
+        contest(c, v, db, flags);
+
+        List<Object[]> due = db.revisitsDue(9);
         if (due.isEmpty()) {
             v.setViewVisibility(R.id.w_revisit, View.GONE);
         } else {
             Problem p = (Problem) due.get(0)[0];
             v.setViewVisibility(R.id.w_revisit, View.VISIBLE);
-            v.setTextViewText(R.id.w_revisit, "↻  " + p.name);
+            v.setTextViewText(R.id.w_revisit, "↻ " + due.size());
             Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(p.url()));
             v.setOnClickPendingIntent(R.id.w_revisit, PendingIntent.getActivity(c, 60, open, flags));
         }
@@ -121,5 +135,30 @@ public class TodayWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.w_cards, "★ " + cards);
         v.setOnClickPendingIntent(R.id.w_cards, openApp);
         mgr.updateAppWidget(ids, v);
+    }
+
+    /** Next contest: a live countdown on the last day, days and hours before that. */
+    private static void contest(Context c, RemoteViews v, Db db, int flags) {
+        List<Contest> next = db.contests(false);
+        if (next.isEmpty()) {
+            v.setViewVisibility(R.id.w_contest, View.INVISIBLE);
+            return;
+        }
+        Contest ct = next.get(0);
+        long ms = ct.startSeconds * 1000L - System.currentTimeMillis();
+        String label = Ui.divLabel(ct.name);
+        if (label.equals("Other")) label = "Contest";
+        v.setViewVisibility(R.id.w_contest, View.VISIBLE);
+        if (ms < 24L * 3600 * 1000) {
+            v.setTextViewText(R.id.w_contest_text, "🏆 " + label + " in");
+            v.setViewVisibility(R.id.w_contest_clock, View.VISIBLE);
+            v.setChronometer(R.id.w_contest_clock, android.os.SystemClock.elapsedRealtime() + ms, null, true);
+            v.setChronometerCountDown(R.id.w_contest_clock, true);
+        } else {
+            v.setTextViewText(R.id.w_contest_text, "🏆 " + label + " in " + Ui.span(ms));
+            v.setViewVisibility(R.id.w_contest_clock, View.GONE);
+        }
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(ct.url()));
+        v.setOnClickPendingIntent(R.id.w_contest, PendingIntent.getActivity(c, 71, open, flags));
     }
 }
