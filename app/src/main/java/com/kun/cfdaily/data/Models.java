@@ -59,7 +59,17 @@ public class Models {
         public int rating;
         public String rank;
         public int week;
+        public int maxRating;
+        /** Problems solved on each of the last 7 days, oldest first: index 6 is today. */
+        public int[] days = new int[7];
         public boolean me;
+
+        /** Days in the last week with at least one solve. */
+        public int activeDays() {
+            int n = 0;
+            for (int d : days) if (d > 0) n++;
+            return n;
+        }
     }
 
     public static class RatingPoint {
