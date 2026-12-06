@@ -199,6 +199,95 @@
           "why": "Sorting first is the heart of most greedy solutions."
         }
       ]
+    },
+    {
+      "id": "greedy.3",
+      "title": "Heaps and swaps",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Always merge the two smallest",
+          "body": "Join n ropes into one. Joining two costs their total length. Always join the two shortest: a priority queue hands you them in O(log n).",
+          "code": "priority_queue<long long, vector<long long>, greater<>> pq(a.begin(), a.end());\nlong long cost = 0;\nwhile (pq.size() > 1) {\n    long long x = pq.top(); pq.pop();\n    long long y = pq.top(); pq.pop();\n    cost += x + y;\n    pq.push(x + y);\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: ropes [2, 3, 4, 6]",
+          "array": ["2", "3", "4", "6"],
+          "frames": [
+            {"l": 0, "r": 1, "note": "Two smallest: 2 + 3 = 5. cost = 5"},
+            {"array": ["4", "5", "6", "–"], "l": 0, "r": 1, "note": "Now 4 + 5 = 9. cost = 14"},
+            {"array": ["6", "9", "–", "–"], "l": 0, "r": 1, "note": "6 + 9 = 15. cost = 29"},
+            {"array": ["15", "–", "–", "–"], "note": "One rope left. Total cost 29"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "Ropes [1, 2, 3]. Cheapest total?",
+          "answer": "9",
+          "why": "Join 1 + 2 for 3, then 3 + 3 for 6. Total 3 + 6 = 9.",
+          "hint": "Merge the two smallest first."
+        },
+        {
+          "type": "choice",
+          "prompt": "Why a priority queue and not sorting once?",
+          "options": ["New ropes keep arriving in the middle", "Sorting is wrong", "Heaps use less memory", "No reason"],
+          "answer": 0,
+          "why": "Each merged rope must find its place again. A heap does that in O(log n), so all of it is O(n log n)."
+        },
+        {
+          "type": "tap",
+          "prompt": "Fractional knapsack, room 50. Items value/weight. Tap the items you take whole.",
+          "array": ["60/10", "100/20", "120/30"],
+          "answer": [0, 1],
+          "why": "Values per kilo: 6, 5 and 4. Take the first two whole (30 kg), then 20 of the 30 kg of the last.",
+          "hint": "Best value per kilo first."
+        },
+        {
+          "type": "type",
+          "prompt": "And the total value?",
+          "answer": "240",
+          "why": "60 + 100 + 120 · 20/30 = 240.",
+          "hint": "The last item only fits two thirds."
+        },
+        {
+          "type": "choice",
+          "prompt": "Same items, but no cutting (0/1). Does the per-kilo greedy still work?",
+          "options": ["No, use DP", "Yes, always", "Only if weights are equal", "Only for 3 items"],
+          "answer": 0,
+          "why": "Here greedy gives 160, but 100 + 120 = 220 is better. Without cutting you need knapsack DP.",
+          "hint": "Try 100 + 120."
+        },
+        {
+          "type": "card",
+          "title": "The swap proof",
+          "body": "To show a greedy order is best, take two neighbours that are out of order and swap them. If the swap never makes things worse, the greedy order is best."
+        },
+        {
+          "type": "choice",
+          "prompt": "Tasks take times t. Make the sum of finish times as small as possible. Order?",
+          "options": ["Shortest first", "Longest first", "Any order", "Input order"],
+          "answer": 0,
+          "why": "A short task early delays everyone a little. A long one early delays everyone a lot. Swapping a long one before a short one always helps."
+        },
+        {
+          "type": "type",
+          "prompt": "Tasks 3, 1, 2, shortest first. Sum of finish times?",
+          "answer": "10",
+          "why": "Order 1, 2, 3 finishes at 1, 3 and 6.",
+          "hint": "Finish times add up as you go."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each problem",
+          "pairs": [
+            ["Join ropes", "two smallest, heap"],
+            ["Fractional knapsack", "value per kilo"],
+            ["Sum of finish times", "shortest first"]
+          ],
+          "why": "Each greedy rule comes with a swap argument behind it."
+        }
+      ]
     }
   ]
 }
