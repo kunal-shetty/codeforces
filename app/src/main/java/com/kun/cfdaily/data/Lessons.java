@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Lesson content bundled from content/learn at the repo root (the backend serves the same files). */
+/** Lesson content bundled from content/learn at the repo root. */
 public class Lessons {
 
     public static class Track {
