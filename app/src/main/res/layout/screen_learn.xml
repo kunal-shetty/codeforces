@@ -76,35 +76,5 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
-
-        <LinearLayout
-            android:id="@+id/ln_account"
-            style="@style/Card"
-            android:layout_marginTop="4dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:stateListAnimator="@animator/press">
-
-            <TextView
-                android:id="@+id/ln_avatar"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:fontFamily="@font/hg_extrabold"
-                android:gravity="center"
-                android:textSize="18sp" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView android:id="@+id/ln_account_title" style="@style/Name" android:maxLines="1" android:ellipsize="end" />
-                <TextView android:id="@+id/ln_account_sub" style="@style/Label" />
-            </LinearLayout>
-
-            <TextView android:id="@+id/ln_account_btn" style="@style/Chip" android:layout_marginEnd="0dp" />
-        </LinearLayout>
     </LinearLayout>
 </ScrollView>
