@@ -36,6 +36,7 @@
         <activity
             android:name=".ui.LessonActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateHidden"
             android:screenOrientation="portrait" />
 
         <receiver
