@@ -200,6 +200,97 @@
           "why": "Fast power is the building block for the other two."
         }
       ]
+    },
+    {
+      "id": "modular-arithmetic.3",
+      "title": "gcd and primes",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Greatest common divisor",
+          "body": "gcd(a, b) = gcd(b, a mod b), and gcd(a, 0) = a. The numbers shrink fast: O(log of the smaller one).",
+          "code": "long long gcd(long long a, long long b) {\n    return b == 0 ? a : gcd(b, a % b);\n}\n// C++17 also has std::gcd"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: gcd(48, 18)",
+          "array": ["48", "18", "12", "6", "0"],
+          "frames": [
+            {"i": 0, "note": "Start with 48 and 18"},
+            {"i": 2, "note": "48 mod 18 = 12"},
+            {"i": 3, "note": "18 mod 12 = 6"},
+            {"i": 4, "note": "12 mod 6 = 0. Stop: the gcd is 6"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "gcd(84, 36)?",
+          "answer": "12",
+          "why": "84 mod 36 = 12, then 36 mod 12 = 0.",
+          "hint": "Run the same steps."
+        },
+        {
+          "type": "choice",
+          "prompt": "Safest way to write lcm(a, b)?",
+          "options": ["a / gcd(a, b) * b", "a * b / gcd(a, b)", "a * b", "gcd(a, b) * a"],
+          "answer": 0,
+          "why": "Dividing first keeps the middle value small, so it doesn't overflow."
+        },
+        {
+          "type": "card",
+          "title": "Sieve of Eratosthenes",
+          "body": "To find every prime up to n: go through the numbers in order. Each one not crossed out yet is prime, so cross out its multiples, starting at its square.",
+          "code": "vector<bool> comp(n + 1, false);\nfor (int i = 2; (long long)i * i <= n; i++)\n    if (!comp[i])\n        for (long long j = (long long)i * i; j <= n; j += i)\n            comp[j] = true;"
+        },
+        {
+          "type": "tap",
+          "prompt": "Tap every prime.",
+          "array": ["2", "4", "7", "9", "11", "15", "17", "21"],
+          "answer": [0, 2, 4, 6],
+          "why": "9 = 3 · 3, 15 = 3 · 5 and 21 = 3 · 7. 4 is even.",
+          "hint": "Check for factors of 2 and 3."
+        },
+        {
+          "type": "blank",
+          "prompt": "Where crossing out starts",
+          "code": "for (long long j = (long long)i * ___; j <= n; j += i)",
+          "options": ["i", "2", "1"],
+          "answer": 0,
+          "why": "Smaller multiples like 2i or 3i were already crossed out by 2 and 3."
+        },
+        {
+          "type": "type",
+          "prompt": "How many primes are there up to 30?",
+          "answer": "10",
+          "why": "2, 3, 5, 7, 11, 13, 17, 19, 23, 29.",
+          "hint": "List them."
+        },
+        {
+          "type": "choice",
+          "prompt": "How fast is the sieve?",
+          "options": ["O(n log log n)", "O(n²)", "O(n log n)", "O(√n)"],
+          "answer": 0,
+          "why": "Almost linear: n = 10⁷ runs in well under a second."
+        },
+        {
+          "type": "choice",
+          "prompt": "Testing one n = 10¹² for primality by trial division. Try divisors up to?",
+          "options": ["10⁶", "10¹²", "10⁹", "10³"],
+          "answer": 0,
+          "why": "If n has a factor, one of them is at most √n = 10⁶.",
+          "hint": "A factor pair can't both be above √n."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each tool",
+          "pairs": [
+            ["gcd(a, b)", "gcd(b, a mod b)"],
+            ["Many primes up to n", "sieve"],
+            ["Is one n prime?", "divide up to √n"]
+          ],
+          "why": "gcd and the sieve show up in most number theory problems."
+        }
+      ]
     }
   ]
 }
