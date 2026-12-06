@@ -102,13 +102,18 @@ class LcSync {
         int rating = ranking == null ? 0 : (int) Math.round(ranking.optDouble("rating", 0));
         long weekAgo = System.currentTimeMillis() / 1000 - 7L * 24 * 3600;
         HashSet<String> solved = new HashSet<String>();
+        int[] days = new int[7];
         JSONArray recent = d.optJSONArray("recentAcSubmissionList");
         if (recent != null) {
-            for (int i = 0; i < recent.length(); i++) {
+            for (int i = recent.length() - 1; i >= 0; i--) {
                 JSONObject o = recent.getJSONObject(i);
-                if (o.optLong("timestamp", 0) >= weekAgo) solved.add(o.optString("titleSlug"));
+                long t = o.optLong("timestamp", 0);
+                if (t >= weekAgo && solved.add(o.optString("titleSlug"))) {
+                    int slot = Db.weekSlot(t);
+                    if (slot >= 0) days[slot]++;
+                }
             }
         }
-        db.putFriend(d.getJSONObject("matchedUser").optString("username", handle), rating, "", solved.size());
+        db.putFriend(d.getJSONObject("matchedUser").optString("username", handle), rating, "", solved.size(), 0, days);
     }
 }
