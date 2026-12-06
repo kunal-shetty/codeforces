@@ -199,6 +199,93 @@
           "why": "Each transition asks: what was the last choice?"
         }
       ]
+    },
+    {
+      "id": "dp-basics.3",
+      "title": "Two strings",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Longest common subsequence",
+          "body": "dp[i][j] = the LCS of the first i letters of s and the first j of t. If the last letters match, use them: dp[i−1][j−1] + 1. If not, drop one of them and keep the better.",
+          "code": "for (int i = 1; i <= n; i++)\n    for (int j = 1; j <= m; j++)\n        if (s[i-1] == t[j-1]) dp[i][j] = dp[i-1][j-1] + 1;\n        else dp[i][j] = max(dp[i-1][j], dp[i][j-1]);"
+        },
+        {
+          "type": "type",
+          "prompt": "LCS of abcde and ace?",
+          "answer": "3",
+          "why": "a, c and e appear in both, in the same order.",
+          "hint": "Cross out letters in abcde until it reads like a subsequence of ace."
+        },
+        {
+          "type": "choice",
+          "prompt": "Last letters match. Why is it safe to use them?",
+          "options": ["Pairing them can never make the answer worse", "They're always in the answer", "It's faster", "It isn't safe"],
+          "answer": 0,
+          "why": "Any common subsequence that skips them can swap its last pair for this one."
+        },
+        {
+          "type": "type",
+          "prompt": "LCS of abcbdab and bdcaba?",
+          "answer": "4",
+          "why": "For example bcba or bdab.",
+          "hint": "Try bcba."
+        },
+        {
+          "type": "card",
+          "title": "Edit distance",
+          "body": "Fewest inserts, deletes and replacements to turn s into t. If the last letters match, it costs nothing: dp[i−1][j−1]. If not, try all three moves and add 1.",
+          "code": "dp[i][0] = i; dp[0][j] = j;\nif (s[i-1] == t[j-1]) dp[i][j] = dp[i-1][j-1];\nelse dp[i][j] = 1 + min({dp[i-1][j],    // delete\n                        dp[i][j-1],    // insert\n                        dp[i-1][j-1]}); // replace"
+        },
+        {
+          "type": "tap",
+          "prompt": "kitten → sitting. Tap the letters of kitten that get replaced.",
+          "array": ["k", "i", "t", "t", "e", "n"],
+          "answer": [0, 4],
+          "why": "k → s and e → i. Then insert g at the end: 3 edits.",
+          "hint": "Line them up: k-i-t-t-e-n and s-i-t-t-i-n-g."
+        },
+        {
+          "type": "type",
+          "prompt": "So what's the edit distance from kitten to sitting?",
+          "answer": "3",
+          "why": "Two replacements and one insert.",
+          "hint": "Count what you tapped, plus the missing letter."
+        },
+        {
+          "type": "choice",
+          "prompt": "Why is dp[i][0] = i?",
+          "options": ["Turning i letters into nothing takes i deletes", "It's a guess", "Every cell starts at i", "So dp is sorted"],
+          "answer": 0,
+          "why": "The base case is the cost against an empty string."
+        },
+        {
+          "type": "choice",
+          "prompt": "n = m = 5000. The full table has 25 million cells. Need it all?",
+          "options": ["No: each row only needs the one above", "Yes, always", "Only for LCS", "Use a map instead"],
+          "answer": 0,
+          "why": "Keep two rows and swap them. Memory drops from O(n · m) to O(m).",
+          "hint": "Which cells does dp[i][j] read?"
+        },
+        {
+          "type": "blank",
+          "prompt": "The cell for 'replace'",
+          "code": "dp[i-1][___]",
+          "options": ["j-1", "j", "j+1"],
+          "answer": 0,
+          "why": "Replace uses one letter of each string: both i and j go down by 1."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each move",
+          "pairs": [
+            ["dp[i−1][j]", "delete from s"],
+            ["dp[i][j−1]", "insert into s"],
+            ["dp[i−1][j−1]", "replace or match"]
+          ],
+          "why": "Every two-string DP asks: what happens to the last letters?"
+        }
+      ]
     }
   ]
 }
