@@ -113,6 +113,7 @@ public class Flashcards {
         actions.setVisibility(android.view.View.INVISIBLE);
         TextView forgot = button("Forgot", false, R.color.coral);
         TextView got = button("✓  Got it", true, 0);
+        Ui.glyphs(got);
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         half.rightMargin = Ui.dp(a, 8);
         actions.addView(forgot, half);
@@ -157,6 +158,7 @@ public class Flashcards {
         card.setPadding(pad, pad, pad, pad);
         Ui.tint(card, a.getColor(R.color.p_mint), 26, 0xFF);
         TextView big = text(deck.isEmpty() ? "✓" : remembered + " / " + deck.size(), 40, R.font.hg_extrabold);
+        Ui.glyphs(big);
         big.setGravity(Gravity.CENTER);
         card.addView(big);
         TextView sub = text(deck.isEmpty() ? "Nothing due. Hints and Explain add new cards, and so do your notes." : "remembered. See you tomorrow.", 15, R.font.hg_regular);
