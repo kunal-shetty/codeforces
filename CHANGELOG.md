@@ -18,6 +18,15 @@ All notable changes to Upsolve. Versions follow `versionName` in `app/build.grad
 - **Head to head** on Stats: you against a friend on rating, peak, solves this week and active days, plus a 7-day chart.
 - **Recent ACs** on Stats: your latest accepted problems, with every one grouped by day under See all.
 - Widget: a lesson XP ring that opens Learn, and a countdown to the next contest.
+- A third, deeper lesson in every unit (9 new lessons): merge and three sum, lower_bound, difference arrays and 2D sums, windows with counts, many-source BFS and topological order, LCS and edit distance, heaps and swap proofs, DP over subsets, gcd and the sieve.
+- **Tap to pick** questions: tap every cell that fits, then see right picks in green, wrong ones in red and missed ones outlined.
+- **Hints** on harder questions: a Hint pill that opens into a nudge without giving the answer away.
+
+### Changed
+- Icons instead of emoji everywhere: badges, card headings, lesson controls, feedback, locks, ticks, stars and the widget pills.
+
+### Fixed
+- The typed-answer box in lessons now opens the keyboard, reopens it when tapped, and stays above the keyboard.
 
 ## [3.1] - 2026-11-17
 
