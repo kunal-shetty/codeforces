@@ -144,6 +144,7 @@ public class TodayScreen extends Screen {
             open.setOnClickListener(x -> Ui.open(a, p.url()));
             TextView done = v.findViewById(R.id.btn_bookmark);
             done.setText("✓ Done");
+            Ui.glyphs(done);
             done.setOnClickListener(x -> {
                 db.markRevisited(p.pkey);
                 a.snack("Nice. It comes back in a few weeks.");
@@ -221,6 +222,7 @@ public class TodayScreen extends Screen {
             TextView status = v.findViewById(R.id.tv_status);
             status.setText(solved ? "\u2713 Solved" : "");
             status.setTextColor(a.getColor(R.color.good));
+            Ui.glyphs(status);
             ((TextView) v.findViewById(R.id.tv_name)).setText(p.name);
             ((TextView) v.findViewById(R.id.tv_rating)).setText(Ui.levelText(p.rating));
             if (solved) {
