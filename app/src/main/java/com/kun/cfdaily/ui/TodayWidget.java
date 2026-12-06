@@ -95,8 +95,8 @@ public class TodayWidget extends AppWidgetProvider {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         v.setOnClickPendingIntent(R.id.w_xp, PendingIntent.getActivity(c, 70, learn, flags));
         String left = items.isEmpty() ? "Sync to get today's set" : done >= items.size() ? "All done today" : (items.size() - done) + " left today";
-        v.setTextViewText(R.id.w_status, left + "  ·  " + (xp >= LearnDb.DAILY_GOAL ? "XP goal ✓" : xp + "/" + LearnDb.DAILY_GOAL + " XP"));
-        v.setTextViewText(R.id.w_streak, "🔥 " + streak);
+        v.setTextViewText(R.id.w_status, left + "  ·  " + (xp >= LearnDb.DAILY_GOAL ? "XP goal done" : xp + "/" + LearnDb.DAILY_GOAL + " XP"));
+        v.setTextViewText(R.id.w_streak, String.valueOf(streak));
         v.setOnClickPendingIntent(R.id.w_root, openApp);
 
         for (int i = 0; i < ROWS.length; i++) {
@@ -126,13 +126,13 @@ public class TodayWidget extends AppWidgetProvider {
         } else {
             Problem p = (Problem) due.get(0)[0];
             v.setViewVisibility(R.id.w_revisit, View.VISIBLE);
-            v.setTextViewText(R.id.w_revisit, "↻ " + due.size());
+            v.setTextViewText(R.id.w_revisit, String.valueOf(due.size()));
             Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(p.url()));
             v.setOnClickPendingIntent(R.id.w_revisit, PendingIntent.getActivity(c, 60, open, flags));
         }
         int cards = db.cardsDue();
         v.setViewVisibility(R.id.w_cards, cards > 0 ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.w_cards, "★ " + cards);
+        v.setTextViewText(R.id.w_cards, String.valueOf(cards));
         v.setOnClickPendingIntent(R.id.w_cards, openApp);
         mgr.updateAppWidget(ids, v);
     }
@@ -150,12 +150,12 @@ public class TodayWidget extends AppWidgetProvider {
         if (label.equals("Other")) label = "Contest";
         v.setViewVisibility(R.id.w_contest, View.VISIBLE);
         if (ms < 24L * 3600 * 1000) {
-            v.setTextViewText(R.id.w_contest_text, "🏆 " + label + " in");
+            v.setTextViewText(R.id.w_contest_text, label + " in");
             v.setViewVisibility(R.id.w_contest_clock, View.VISIBLE);
             v.setChronometer(R.id.w_contest_clock, android.os.SystemClock.elapsedRealtime() + ms, null, true);
             v.setChronometerCountDown(R.id.w_contest_clock, true);
         } else {
-            v.setTextViewText(R.id.w_contest_text, "🏆 " + label + " in " + Ui.span(ms));
+            v.setTextViewText(R.id.w_contest_text, label + " in " + Ui.span(ms));
             v.setViewVisibility(R.id.w_contest_clock, View.GONE);
         }
         Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(ct.url()));
