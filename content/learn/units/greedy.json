@@ -1,0 +1,204 @@
+{
+  "id": "greedy",
+  "title": "Greedy",
+  "summary": "Take the best choice now, and prove it never hurts",
+  "icon": "➚",
+  "color": "mint",
+  "practice": {"cf": "greedy", "lc": "Greedy"},
+  "lessons": [
+    {
+      "id": "greedy.1",
+      "title": "Pick the best now",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Greedy in one line",
+          "body": "Make the choice that looks best right now and never undo it. It's fast and short, but only right when the choice can never block a better answer."
+        },
+        {
+          "type": "card",
+          "title": "Most meetings in one room",
+          "body": "Sort the meetings by end time. Take each one that starts after the last one you took. Ending early leaves the most room for the rest.",
+          "code": "// byEnd compares end times\nsort(a.begin(), a.end(), byEnd);\nint cnt = 0, last = INT_MIN;\nfor (auto &m : a)\n    if (m.start >= last)\n        cnt++, last = m.end;"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: meetings sorted by end",
+          "array": ["1–3", "3–4", "2–5", "4–6", "5–7"],
+          "frames": [
+            {"i": 0, "note": "1–3 ends first: take it. last = 3"},
+            {"i": 1, "note": "3–4 starts at 3, not before 3: take it. last = 4"},
+            {"i": 2, "note": "2–5 starts at 2, before 4: skip"},
+            {"i": 3, "note": "4–6 starts at 4: take it. last = 6"},
+            {"i": 4, "note": "5–7 starts before 6: skip. 3 meetings kept"}
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "Sort the meetings by what?",
+          "options": ["End time", "Start time", "Length", "Input order"],
+          "answer": 0,
+          "why": "Shortest first fails too: one short meeting can overlap two long ones that fit together."
+        },
+        {
+          "type": "type",
+          "prompt": "Meetings [1, 2], [1, 4], [2, 3], [3, 5], [4, 6]. The most you can keep?",
+          "answer": "3",
+          "why": "[1, 2], [2, 3], [3, 5]. Sorted by end, each starts when the last one ends."
+        },
+        {
+          "type": "card",
+          "title": "Why it's right: the swap",
+          "body": "Take any best plan. Swap its first meeting for the one that ends earliest. Nothing breaks and the count stays the same. Keep swapping and the best plan turns into the greedy one."
+        },
+        {
+          "type": "choice",
+          "prompt": "Coins {1, 5, 10, 25}. Pay 30, biggest coin first. What do you get?",
+          "options": ["2 coins: 25 + 5", "3 coins", "30 coins", "It fails"],
+          "answer": 0,
+          "why": "For these coins biggest-first is always best."
+        },
+        {
+          "type": "choice",
+          "prompt": "Coins {1, 3, 4}, pay 6. Biggest first gives 4 + 1 + 1. What's best?",
+          "options": ["3 + 3, 2 coins", "Biggest first is best", "Six 1s", "4 + 2"],
+          "answer": 0,
+          "why": "Greedy fails here. When you can't prove the choice is safe, reach for DP."
+        },
+        {
+          "type": "blank",
+          "prompt": "Take a meeting if it starts after the last end",
+          "code": "if (m.start ___ last)",
+          "options": [">=", "<", "=="],
+          "answer": 0,
+          "why": "It may start right when the previous one ends."
+        },
+        {
+          "type": "order",
+          "prompt": "Put it in order",
+          "lines": [
+            "sort the meetings by end time;",
+            "int cnt = 0, last = INT_MIN;",
+            "for (auto &m : a)",
+            "if (m.start >= last)",
+            "cnt++, last = m.end;"
+          ],
+          "why": "Sort once, then one pass."
+        },
+        {
+          "type": "choice",
+          "prompt": "Usual cost of sort, then one scan?",
+          "options": ["O(n log n)", "O(n)", "O(n²)", "O(2ⁿ)"],
+          "answer": 0,
+          "why": "The sort is the expensive part."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each problem",
+          "pairs": [
+            ["Most meetings", "earliest end first"],
+            ["Coins 1, 5, 10, 25", "biggest coin first"],
+            ["Coins 1, 3, 4", "needs DP"]
+          ],
+          "why": "Greedy is a tool you prove, not a guess."
+        }
+      ]
+    },
+    {
+      "id": "greedy.2",
+      "title": "Sort and match",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Smallest that fits",
+          "body": "Children want cookies of size at least g[i]. To feed the most children, sort both and give each child the smallest cookie that's big enough.",
+          "code": "sort(g.begin(), g.end());\nsort(s.begin(), s.end());\nint i = 0;\nfor (int j = 0; j < m && i < n; j++)\n    if (s[j] >= g[i]) i++;\n// i children are fed"
+        },
+        {
+          "type": "type",
+          "prompt": "g = [1, 2, 3], cookies s = [1, 1]. How many children are fed?",
+          "answer": "1",
+          "why": "Only the child who wants 1 can be fed. The second cookie is too small for the others."
+        },
+        {
+          "type": "type",
+          "prompt": "g = [1, 2], cookies s = [1, 2, 3]. How many children are fed?",
+          "answer": "2",
+          "why": "Cookie 1 to the first child, cookie 2 to the second."
+        },
+        {
+          "type": "choice",
+          "prompt": "Why the smallest cookie that fits?",
+          "options": ["Bigger cookies stay for hungrier children", "It's random", "Small cookies spoil", "To finish faster"],
+          "answer": 0,
+          "why": "Giving a big cookie where a small one works can only hurt later children."
+        },
+        {
+          "type": "card",
+          "title": "Make the biggest pair small",
+          "body": "Pair up 2n numbers so the biggest pair sum is as small as possible. Sort them, then pair the smallest with the largest, the next smallest with the next largest, and so on.",
+          "code": "sort(a.begin(), a.end());\nint worst = 0;\nfor (int i = 0; i < n; i++)\n    worst = max(worst, a[i] + a[2 * n - 1 - i]);"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: pair them up",
+          "array": [1, 2, 3, 4, 6, 8],
+          "frames": [
+            {"l": 0, "r": 5, "note": "1 + 8 = 9"},
+            {"l": 1, "r": 4, "note": "2 + 6 = 8"},
+            {"l": 2, "r": 3, "note": "3 + 4 = 7. The biggest pair sum is 9"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "a = [3, 5, 2, 3]. Smallest possible biggest pair sum?",
+          "answer": "7",
+          "why": "Sorted: 2, 3, 3, 5. Pairs 2 + 5 = 7 and 3 + 3 = 6."
+        },
+        {
+          "type": "choice",
+          "prompt": "Jump game: a[i] is the longest jump from i. Can you reach the end? Greedy idea?",
+          "options": ["Track the farthest index you can reach", "Always jump as far as you can", "Always jump 1", "Try every path"],
+          "answer": 0,
+          "why": "Scan left to right. If i is past the farthest reach, you're stuck. Otherwise reach = max(reach, i + a[i])."
+        },
+        {
+          "type": "blank",
+          "prompt": "Update the farthest reach",
+          "code": "reach = max(reach, i + ___);",
+          "options": ["a[i]", "1", "reach"],
+          "answer": 0,
+          "why": "From i you can get as far as i + a[i]."
+        },
+        {
+          "type": "type",
+          "prompt": "a = [3, 2, 1, 0, 4]. Farthest index you can reach from 0?",
+          "answer": "3",
+          "why": "Every jump lands at index 3 at most, and a[3] = 0. Index 4 is out of reach."
+        },
+        {
+          "type": "order",
+          "prompt": "Feed the children",
+          "lines": [
+            "sort g and s;",
+            "int i = 0;",
+            "for (int j = 0; j < m && i < n; j++)",
+            "if (s[j] >= g[i])",
+            "i++;"
+          ],
+          "why": "Sort, then walk the cookies, feeding the next child whenever one fits."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each problem",
+          "pairs": [
+            ["Cookies", "smallest that fits"],
+            ["Biggest pair sum", "smallest with largest"],
+            ["Jump game", "farthest reach"]
+          ],
+          "why": "Sorting first is the heart of most greedy solutions."
+        }
+      ]
+    }
+  ]
+}
