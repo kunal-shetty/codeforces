@@ -4,7 +4,17 @@
     {
       "id": "dsa",
       "title": "DSA patterns",
-      "units": ["two-pointers", "binary-search", "prefix-sums"]
+      "units": ["two-pointers", "sliding-window", "binary-search", "prefix-sums"]
+    },
+    {
+      "id": "graphs-dp",
+      "title": "Graphs and DP",
+      "units": ["bfs-dfs", "dp-basics", "greedy"]
+    },
+    {
+      "id": "math-bits",
+      "title": "Math and bits",
+      "units": ["bitmasks", "modular-arithmetic"]
     }
   ]
 }
