@@ -199,6 +199,92 @@
           "why": "These identities power most XOR puzzles."
         }
       ]
+    },
+    {
+      "id": "bitmasks.3",
+      "title": "DP over subsets",
+      "steps": [
+        {
+          "type": "card",
+          "title": "A mask as a DP state",
+          "body": "When n ≤ 20, a mask can say which items are used so far. dp[mask] is the answer for exactly those items. 2ⁿ states, each with up to n moves: O(2ⁿ · n).",
+          "code": "// ways to give worker i a job they can do\ndp[0] = 1;\nfor (int mask = 0; mask < (1 << n); mask++) {\n    int i = __builtin_popcount(mask); // next worker\n    for (int j = 0; j < n; j++)\n        if (!(mask >> j & 1) && ok[i][j])\n            dp[mask | 1 << j] += dp[mask];\n}"
+        },
+        {
+          "type": "choice",
+          "prompt": "n = 20. About how many steps is O(2ⁿ · n)?",
+          "options": ["2 · 10⁷", "10⁶", "10¹²", "2²⁰⁰"],
+          "answer": 0,
+          "why": "2²⁰ is about 10⁶, times 20. Fast enough."
+        },
+        {
+          "type": "tap",
+          "prompt": "Tap every mask that contains item 2.",
+          "array": ["3", "4", "5", "6", "9", "12"],
+          "answer": [1, 2, 3, 5],
+          "why": "Item 2 is the 4s bit. 4, 5, 6 and 12 have it. 3 = 011 and 9 = 1001 don't.",
+          "hint": "Item 2 is the bit worth 4."
+        },
+        {
+          "type": "blank",
+          "prompt": "Is job j still free?",
+          "code": "if (!(mask >> j & ___))",
+          "options": ["1", "j", "mask"],
+          "answer": 0,
+          "why": "Shift bit j to the bottom and look at it alone."
+        },
+        {
+          "type": "type",
+          "prompt": "mask = 11. How many items are in it?",
+          "answer": "3",
+          "why": "11 = 1011 in binary: three 1 bits.",
+          "hint": "Write 11 in binary."
+        },
+        {
+          "type": "card",
+          "title": "Every submask of a mask",
+          "body": "This loop visits each non-empty subset of mask's bits, from big to small. Over all masks it costs 3ⁿ, not 4ⁿ.",
+          "code": "for (int s = mask; s > 0; s = (s - 1) & mask) {\n    // s is a subset of mask\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: submasks of 13 = 1101",
+          "array": ["1101", "1100", "1001", "1000", "0101", "0100", "0001"],
+          "frames": [
+            {"i": 0, "note": "Start at the mask itself"},
+            {"i": 1, "note": "(13 − 1) & 13 = 12"},
+            {"i": 2, "note": "(12 − 1) & 13 = 9"},
+            {"i": 3, "note": "(9 − 1) & 13 = 8"},
+            {"i": 4, "note": "(8 − 1) & 13 = 5"},
+            {"i": 5, "note": "Then 4"},
+            {"i": 6, "note": "Then 1, then 0 ends the loop: 7 submasks"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "How many non-empty submasks does a mask with 4 bits set have?",
+          "answer": "15",
+          "why": "2⁴ − 1. Each set bit is in or out, minus the empty one.",
+          "hint": "Each bit can be in or out."
+        },
+        {
+          "type": "choice",
+          "prompt": "Why does going over all submasks of all masks cost 3ⁿ?",
+          "options": ["Each item is: out of mask, in mask only, or in both", "It's 2ⁿ squared", "It's n · 2ⁿ", "Because of the − 1"],
+          "answer": 0,
+          "why": "Every pair (mask, submask) gives each item one of three states."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each cost",
+          "pairs": [
+            ["All masks", "2ⁿ"],
+            ["Masks × moves", "2ⁿ · n"],
+            ["All submasks of all masks", "3ⁿ"]
+          ],
+          "why": "Check n against these before you start."
+        }
+      ]
     }
   ]
 }
