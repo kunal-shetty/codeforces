@@ -169,7 +169,8 @@ public class MainActivity extends Activity {
         java.util.List<Badges.Badge> fresh = Badges.fresh(this);
         if (fresh.isEmpty()) return;
         Badges.Badge b = fresh.get(0);
-        snack(b.emoji + "  New badge: " + b.name + (fresh.size() > 1 ? "  +" + (fresh.size() - 1) + " more" : ""));
+        snack("New badge: " + b.name + (fresh.size() > 1 ? "  +" + (fresh.size() - 1) + " more" : ""));
+        Ui.iconStart(snack, b.icon, getColor(R.color.amber), 18);
     }
 
     @Override
@@ -297,6 +298,7 @@ public class MainActivity extends Activity {
     /** Short message pill above the tab bar. */
     public void snack(String text) {
         if (!alive) return;
+        snack.setCompoundDrawablesRelative(null, null, null, null);
         snack.setText(text);
         snack.setVisibility(View.VISIBLE);
         snack.animate().cancel();
