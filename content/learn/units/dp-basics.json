@@ -1,0 +1,204 @@
+{
+  "id": "dp-basics",
+  "title": "Dynamic Programming",
+  "summary": "Solve each small case once, build the big answer from them",
+  "icon": "▦",
+  "color": "peach",
+  "practice": {"cf": "dp", "lc": "Dynamic Programming"},
+  "lessons": [
+    {
+      "id": "dp-basics.1",
+      "title": "Remember, don't repeat",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Fibonacci, the slow way",
+          "body": "f(n) = f(n − 1) + f(n − 2). Plain recursion works out the same values again and again: f(40) makes over 300 million calls.",
+          "code": "long long f(int n) {\n    if (n < 2) return n;\n    return f(n - 1) + f(n - 2);\n}"
+        },
+        {
+          "type": "choice",
+          "prompt": "How does the number of calls grow for that f(n)?",
+          "options": ["Exponentially, about 1.6ⁿ", "Linearly", "Like n²", "Like log n"],
+          "answer": 0,
+          "why": "Each call makes two more, and the tree of calls grows like the Fibonacci numbers themselves."
+        },
+        {
+          "type": "card",
+          "title": "Store each answer once",
+          "body": "Keep a table. dp[i] is the answer for size i. Fill it from small to big, so everything dp[i] needs is already there. n steps instead of 1.6ⁿ.",
+          "code": "vector<long long> dp(n + 1);\ndp[0] = 0; dp[1] = 1;\nfor (int i = 2; i <= n; i++)\n    dp[i] = dp[i - 1] + dp[i - 2];"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: climb 1 or 2 steps at a time",
+          "array": ["1", "1", "–", "–", "–", "–", "–"],
+          "frames": [
+            {"i": 1, "note": "dp[i] = ways to reach step i. 1 way to stand at 0, 1 way to reach 1"},
+            {"array": ["1", "1", "2", "–", "–", "–", "–"], "i": 2, "note": "dp[2] = dp[1] + dp[0] = 2"},
+            {"array": ["1", "1", "2", "3", "–", "–", "–"], "i": 3, "note": "dp[3] = 2 + 1 = 3"},
+            {"array": ["1", "1", "2", "3", "5", "–", "–"], "i": 4, "note": "dp[4] = 3 + 2 = 5"},
+            {"array": ["1", "1", "2", "3", "5", "8", "–"], "i": 5, "note": "dp[5] = 5 + 3 = 8"},
+            {"array": ["1", "1", "2", "3", "5", "8", "13"], "i": 6, "note": "13 ways to climb 6 steps"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "1 or 2 steps at a time. How many ways to climb 7 steps?",
+          "answer": "21",
+          "why": "dp[7] = dp[6] + dp[5] = 13 + 8."
+        },
+        {
+          "type": "blank",
+          "prompt": "The last move was 1 step or 2 steps",
+          "code": "dp[i] = dp[i - 1] + dp[___];",
+          "options": ["i - 2", "i + 1", "i / 2"],
+          "answer": 0,
+          "why": "To end on step i you came from i − 1 or from i − 2."
+        },
+        {
+          "type": "card",
+          "title": "The DP recipe",
+          "body": "State: what does dp[i] mean? Transition: how does it come from smaller states? Base case: where does it start? Order: fill smaller states first. Answer: which cell holds it?"
+        },
+        {
+          "type": "choice",
+          "prompt": "Coins {1, 3, 4}. Pay x with the fewest coins. A good state?",
+          "options": ["dp[x] = fewest coins to pay x", "dp[x] = biggest coin up to x", "dp[x] = 1 if x is a coin", "dp[x] = x / 4"],
+          "answer": 0,
+          "why": "The state is the question itself, asked for a smaller amount."
+        },
+        {
+          "type": "choice",
+          "prompt": "Coins {1, 3, 4}. Fewest coins to pay 6?",
+          "options": ["2", "3", "1", "4"],
+          "answer": 0,
+          "why": "3 + 3. Taking the biggest coin first gives 4 + 1 + 1, so that shortcut fails here. DP tries every last coin."
+        },
+        {
+          "type": "blank",
+          "prompt": "Try every coin as the last one",
+          "code": "dp[x] = min(dp[x], dp[x - ___] + 1);",
+          "options": ["c", "1", "x"],
+          "answer": 0,
+          "why": "Pay coin c last. The rest, x − c, is a smaller amount you already solved."
+        },
+        {
+          "type": "order",
+          "prompt": "Fewest coins, in order",
+          "lines": [
+            "vector<int> dp(X + 1, INF); dp[0] = 0;",
+            "for (int x = 1; x <= X; x++)",
+            "for (int c : coins)",
+            "if (c <= x)",
+            "dp[x] = min(dp[x], dp[x - c] + 1);"
+          ],
+          "why": "Base case first, then amounts from small to big."
+        },
+        {
+          "type": "match",
+          "prompt": "Match the recipe",
+          "pairs": [
+            ["State", "what dp[i] means"],
+            ["Transition", "dp[i] from smaller ones"],
+            ["Base case", "where it starts"]
+          ],
+          "why": "Get these three right and the code almost writes itself."
+        }
+      ]
+    },
+    {
+      "id": "dp-basics.2",
+      "title": "Grids and choices",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Paths in a grid",
+          "body": "Move only right or down. Ways to reach a cell = ways to reach the cell above + ways to reach the cell on the left. The first row and column have 1 way each.",
+          "code": "for (int r = 0; r < R; r++)\n    for (int c = 0; c < C; c++) {\n        if (r == 0 || c == 0) dp[r][c] = 1;\n        else dp[r][c] = dp[r-1][c] + dp[r][c-1];\n    }"
+        },
+        {
+          "type": "type",
+          "prompt": "3 × 3 grid, right and down only. How many paths from the top-left to the bottom-right?",
+          "answer": "6",
+          "why": "Any order of 2 rights and 2 downs: 4! / (2! · 2!) = 6."
+        },
+        {
+          "type": "choice",
+          "prompt": "One cell is a wall. What is dp for that cell?",
+          "options": ["0", "1", "Same as the cell above", "−1"],
+          "answer": 0,
+          "why": "No path can stand on a wall, so 0. Cells after it just add 0 from that side."
+        },
+        {
+          "type": "card",
+          "title": "Take it or leave it",
+          "body": "0/1 knapsack: items with weight w and value v, a bag that holds W. For each item, skip it or take it. dp[c] is the best value with room c.",
+          "code": "vector<long long> dp(W + 1, 0);\nfor (auto [w, v] : items)\n    for (int c = W; c >= w; c--)\n        dp[c] = max(dp[c], dp[c - w] + v);"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: W = 5",
+          "array": ["0", "0", "0", "0", "0", "0"],
+          "frames": [
+            {"c": 5, "note": "Room 0 to 5. Items: (w 2, v 3) and (w 3, v 4)"},
+            {"array": ["0", "0", "3", "3", "3", "3"], "c": 2, "note": "Item 1: any room of 2 or more fits it. Value 3"},
+            {"array": ["0", "0", "3", "3", "3", "7"], "c": 5, "note": "Item 2 at c = 5: dp[2] + 4 = 7 beats 3"},
+            {"array": ["0", "0", "3", "3", "4", "7"], "c": 4, "note": "c = 4: dp[1] + 4 = 4 beats 3"},
+            {"array": ["0", "0", "3", "4", "4", "7"], "c": 3, "note": "c = 3: dp[0] + 4 = 4. Best for W = 5 is 7"}
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "Why does c go from W down to w?",
+          "options": ["So each item is taken at most once", "It's faster", "To keep dp sorted", "No reason"],
+          "answer": 0,
+          "why": "Going down, dp[c − w] still holds the value from before this item. Going up could take the same item twice."
+        },
+        {
+          "type": "type",
+          "prompt": "Room 4. Items (w 1, v 2), (w 3, v 4), (w 4, v 5). Best value?",
+          "answer": "6",
+          "why": "Take the first two: weight 4, value 2 + 4 = 6."
+        },
+        {
+          "type": "blank",
+          "prompt": "Take item (w, v) with room c",
+          "code": "dp[c] = max(dp[c], dp[c - w] + ___);",
+          "options": ["v", "w", "1"],
+          "answer": 0,
+          "why": "Taking the item uses w of the room and adds its value v."
+        },
+        {
+          "type": "card",
+          "title": "Longest increasing subsequence",
+          "body": "dp[i] = the longest increasing subsequence that ends at a[i]. Look back at every j < i with a[j] < a[i] and extend it. O(n²).",
+          "code": "for (int i = 0; i < n; i++) {\n    dp[i] = 1;\n    for (int j = 0; j < i; j++)\n        if (a[j] < a[i])\n            dp[i] = max(dp[i], dp[j] + 1);\n}"
+        },
+        {
+          "type": "type",
+          "prompt": "a = [3, 1, 4, 1, 5, 9, 2, 6]. Length of the longest increasing subsequence?",
+          "answer": "4",
+          "why": "For example 3, 4, 5, 9 or 1, 4, 5, 6."
+        },
+        {
+          "type": "choice",
+          "prompt": "dp[i] is the LIS ending at a[i]. Where is the answer?",
+          "options": ["The biggest dp[i]", "dp[n − 1]", "dp[0]", "The sum of all dp"],
+          "answer": 0,
+          "why": "The best subsequence can end anywhere, not only at the last element."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each problem to its move",
+          "pairs": [
+            ["Grid paths", "above + left"],
+            ["0/1 knapsack", "skip or take"],
+            ["LIS", "extend a smaller end"]
+          ],
+          "why": "Each transition asks: what was the last choice?"
+        }
+      ]
+    }
+  ]
+}
