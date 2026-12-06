@@ -55,6 +55,9 @@
 
         <TextView
             android:id="@+id/w_streak"
+            android:drawableStart="@drawable/ic_w_fire"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_widget_pill"
@@ -91,6 +94,9 @@
 
             <TextView
                 android:id="@+id/w_contest_text"
+            android:drawableStart="@drawable/ic_w_trophy"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
@@ -111,6 +117,9 @@
 
         <TextView
             android:id="@+id/w_revisit"
+            android:drawableStart="@drawable/ic_w_replay"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -124,6 +133,9 @@
 
         <TextView
             android:id="@+id/w_cards"
+            android:drawableStart="@drawable/ic_w_star"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
