@@ -60,6 +60,7 @@ public class ProblemsScreen extends Screen {
             Ui.badge(v.findViewById(R.id.tv_rating), Ui.levelText(p.rating), Ui.levelColor(p.rating));
             TextView name = v.findViewById(R.id.tv_name);
             name.setText(p.name + (p.solved ? "  ✓" : ""));
+            Ui.glyphs(name);
             name.setTextColor(a.getColor(p.solved ? R.color.good : R.color.text));
             ((TextView) v.findViewById(R.id.tv_meta)).setText(p.id() + (p.tags.length > 0 ? "  •  " + tags(p) : ""));
             TextView note = v.findViewById(R.id.tv_note);
