@@ -202,6 +202,101 @@
           "why": "Look back, count, then remember where you are."
         }
       ]
+    },
+    {
+      "id": "prefix-sums.3",
+      "title": "Difference arrays and 2D",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Add to a whole range, fast",
+          "body": "You get q updates: add v to every a[l..r]. Doing each one in a loop is O(n · q). Instead write only the two ends into a difference array d, then one running sum at the end rebuilds a.",
+          "code": "vector<long long> d(n + 1, 0);\n// each update:\nd[l] += v;\nd[r + 1] -= v;\n// at the end:\nfor (int i = 1; i < n; i++) d[i] += d[i - 1];\n// now d[i] is how much a[i] went up"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: n = 5",
+          "array": ["0", "0", "0", "0", "0", "0"],
+          "frames": [
+            {"array": ["0", "2", "0", "0", "-2", "0"], "range": [1, 3], "note": "Add 2 to [1, 3]: d[1] += 2, d[4] −= 2"},
+            {"array": ["0", "2", "3", "0", "-2", "-3"], "range": [2, 4], "note": "Add 3 to [2, 4]: d[2] += 3, d[5] −= 3"},
+            {"array": ["0", "2", "5", "5", "3", "0"], "i": 4, "note": "Running sum: 0, 2, 5, 5, 3. That's how much each a[i] went up"}
+          ]
+        },
+        {
+          "type": "blank",
+          "prompt": "Close the range after r",
+          "code": "d[r + ___] -= v;",
+          "options": ["1", "0", "l"],
+          "answer": 0,
+          "why": "The value must still count at r, and stop right after it.",
+          "hint": "The last index that gets v is r."
+        },
+        {
+          "type": "type",
+          "prompt": "n = 4. Add 1 to [0, 2], then add 1 to [1, 3]. What is a[1] now, starting from 0?",
+          "answer": "2",
+          "why": "Index 1 is inside both ranges.",
+          "hint": "Is index 1 inside the first range? The second?"
+        },
+        {
+          "type": "choice",
+          "prompt": "q updates, then you read the whole array once. Total time?",
+          "options": ["O(n + q)", "O(n · q)", "O(q log n)", "O(n²)"],
+          "answer": 0,
+          "why": "Each update is O(1) and the rebuild is one O(n) pass."
+        },
+        {
+          "type": "tap",
+          "prompt": "a = [3, −1, 4, −2, 5], so p = [0, 3, 2, 6, 4, 9]. Tap the two prefix values whose difference is the sum of a[1..3].",
+          "array": ["0", "3", "2", "6", "4", "9"],
+          "answer": [1, 4],
+          "why": "Sum of a[1..3] = p[4] − p[1] = 4 − 3 = 1. Check: −1 + 4 − 2 = 1.",
+          "hint": "sum of a[l..r] = p[r + 1] − p[l]"
+        },
+        {
+          "type": "card",
+          "title": "Prefix sums on a grid",
+          "body": "P[i][j] = the sum of the rectangle from (0, 0) to (i − 1, j − 1). Add the cell, the part above and the part to the left. The corner got added twice, so take it away once.",
+          "code": "for (int i = 1; i <= R; i++)\n    for (int j = 1; j <= C; j++)\n        P[i][j] = g[i-1][j-1] + P[i-1][j] + P[i][j-1] - P[i-1][j-1];"
+        },
+        {
+          "type": "type",
+          "prompt": "g = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]. What is P[2][2]?",
+          "answer": "12",
+          "why": "P[2][2] covers rows 0–1 and columns 0–1: 1 + 2 + 4 + 5.",
+          "hint": "P[2][2] covers the top-left 2 × 2 block."
+        },
+        {
+          "type": "choice",
+          "prompt": "Rectangle sum = P[r2][c2] − P[r1][c2] − P[r2][c1] + P[r1][c1]. Why add the last one back?",
+          "options": ["That corner was taken away twice", "It's the cell itself", "To avoid negatives", "It's the total"],
+          "answer": 0,
+          "why": "Both strips you subtract include the top-left corner block, so it's removed twice and has to come back once.",
+          "hint": "Draw the four rectangles."
+        },
+        {
+          "type": "order",
+          "prompt": "Difference array, in order",
+          "lines": [
+            "vector<long long> d(n + 1, 0);",
+            "for each update: d[l] += v;",
+            "d[r + 1] -= v;",
+            "for (int i = 1; i < n; i++) d[i] += d[i - 1];"
+          ],
+          "why": "Mark the ends of every update, then one running sum."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each idea",
+          "pairs": [
+            ["Prefix sum", "many range reads"],
+            ["Difference array", "many range adds"],
+            ["2D prefix sum", "rectangle sums"]
+          ],
+          "why": "Prefix sums and difference arrays undo each other."
+        }
+      ]
     }
   ]
 }
