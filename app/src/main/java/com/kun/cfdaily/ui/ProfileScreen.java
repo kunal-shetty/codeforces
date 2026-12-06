@@ -218,6 +218,7 @@ public class ProfileScreen extends Screen {
         boolean keyed = Ai.ready(a);
         TextView tvAi = root.findViewById(R.id.tv_ai);
         tvAi.setText(keyed ? "✓  Connected. Hints, Debug, Explain and Coach are on." : "Free key from Groq turns on hints, bug finding, editorials and a weekly coach.");
+        Ui.glyphs(tvAi);
         tvAi.setTextColor(a.getColor(keyed ? R.color.good : R.color.subtext));
         root.findViewById(R.id.btn_groq_get).setVisibility(keyed ? View.GONE : View.VISIBLE);
         EditText etGroq = root.findViewById(R.id.et_groq);
