@@ -1,0 +1,218 @@
+{
+  "id": "sliding-window",
+  "title": "Sliding Window",
+  "summary": "Slide a range along the array instead of recounting it",
+  "icon": "▭",
+  "color": "butter",
+  "practice": {"cf": "two pointers", "lc": "Sliding Window"},
+  "lessons": [
+    {
+      "id": "sliding-window.1",
+      "title": "Fixed-size window",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Recount or slide?",
+          "body": "Find the biggest sum of k numbers in a row. Adding up every window again costs O(n · k). Instead, slide: add the number that comes in and subtract the one that leaves. That's O(n).",
+          "code": "long long cur = 0;\nfor (int i = 0; i < k; i++) cur += a[i];\nlong long best = cur;\nfor (int i = k; i < n; i++) {\n    cur += a[i] - a[i - k];\n    best = max(best, cur);\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: k = 3",
+          "array": [2, 1, 5, 1, 3, 2],
+          "frames": [
+            {"l": 0, "r": 2, "range": [0, 2], "note": "2 + 1 + 5 = 8. best = 8"},
+            {"l": 1, "r": 3, "range": [1, 3], "note": "Add 1, drop 2: 8 + 1 − 2 = 7"},
+            {"l": 2, "r": 4, "range": [2, 4], "note": "Add 3, drop 1: 7 + 3 − 1 = 9. best = 9"},
+            {"l": 3, "r": 5, "range": [3, 5], "note": "Add 2, drop 5: 9 + 2 − 5 = 6. best stays 9"}
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "n = 10⁵, k = 10⁴. About how many additions does recounting every window take?",
+          "options": ["10⁹", "10⁵", "2 · 10⁵", "10⁴"],
+          "answer": 0,
+          "why": "About 9 · 10⁴ windows, each with 10⁴ numbers: close to 10⁹. Sliding needs about 2 · 10⁵."
+        },
+        {
+          "type": "type",
+          "prompt": "a = [4, 2, 7, 1, 8], k = 2. What is the biggest window sum?",
+          "answer": "9",
+          "why": "The windows add up to 6, 9, 8 and 9."
+        },
+        {
+          "type": "blank",
+          "prompt": "Slide the window one step",
+          "code": "cur += a[i] - a[___];",
+          "options": ["i - k", "i - 1", "i + k"],
+          "answer": 0,
+          "why": "The number leaving is k places behind the one coming in."
+        },
+        {
+          "type": "card",
+          "title": "Count inside the window",
+          "body": "The same trick works for anything you can add and take away: the number of 1s, of vowels, or of each value with a count array.",
+          "code": "int ones = 0, best = 0;\nfor (int i = 0; i < n; i++) {\n    ones += a[i];\n    if (i >= k) ones -= a[i - k];\n    if (i >= k - 1) best = max(best, ones);\n}"
+        },
+        {
+          "type": "choice",
+          "prompt": "In that loop, when does the window hold all k numbers?",
+          "options": ["When i ≥ k − 1", "When i ≥ k", "When i > 0", "Always"],
+          "answer": 0,
+          "why": "Indexes 0 to k − 1 are the first full window, so it is complete from i = k − 1."
+        },
+        {
+          "type": "type",
+          "prompt": "a = [1, 0, 1, 1, 1, 0], k = 3. The most 1s in any window?",
+          "answer": "3",
+          "why": "The window [1, 1, 1] at indexes 2 to 4."
+        },
+        {
+          "type": "order",
+          "prompt": "Put the slide in order",
+          "lines": [
+            "long long cur = 0;",
+            "for (int i = 0; i < k; i++) cur += a[i];",
+            "long long best = cur;",
+            "for (int i = k; i < n; i++) {",
+            "cur += a[i] - a[i - k]; best = max(best, cur);",
+            "}"
+          ],
+          "why": "Sum the first window, then slide it to the end."
+        },
+        {
+          "type": "choice",
+          "prompt": "Why is sliding O(n)?",
+          "options": ["Each number comes in once and leaves once", "k is small", "The array is sorted", "It skips windows"],
+          "answer": 0,
+          "why": "Every element is added once and subtracted once, whatever k is."
+        },
+        {
+          "type": "choice",
+          "prompt": "Which problem fits a fixed window?",
+          "options": ["Average sales over every 7 days", "Longest substring with no repeats", "Pair with sum k in a sorted array", "Shortest path in a grid"],
+          "answer": 0,
+          "why": "The size is fixed at 7. The longest substring needs a window that grows and shrinks: next lesson."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each part",
+          "pairs": [
+            ["Recount every window", "O(n · k)"],
+            ["Slide the window", "O(n)"],
+            ["Number leaving", "a[i − k]"]
+          ],
+          "why": "One add and one subtract per step is what makes it fast."
+        }
+      ]
+    },
+    {
+      "id": "sliding-window.2",
+      "title": "Grow and shrink",
+      "steps": [
+        {
+          "type": "card",
+          "title": "A window that breathes",
+          "body": "r grows the window by one each step. When the window breaks the rule, l moves right until it's fine again. Both only move forward, so it's still O(n).",
+          "code": "// longest subarray, sum <= S, a[i] >= 0\nint l = 0, best = 0;\nlong long sum = 0;\nfor (int r = 0; r < n; r++) {\n    sum += a[r];\n    while (sum > S) sum -= a[l++];\n    best = max(best, r - l + 1);\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: S = 7",
+          "array": [2, 3, 1, 4, 2],
+          "frames": [
+            {"l": 0, "r": 0, "range": [0, 0], "note": "sum = 2. Length 1"},
+            {"l": 0, "r": 1, "range": [0, 1], "note": "sum = 5. Length 2"},
+            {"l": 0, "r": 2, "range": [0, 2], "note": "sum = 6. Length 3, best = 3"},
+            {"l": 0, "r": 3, "range": [0, 3], "note": "sum = 10 is over 7. Shrink: drop 2, then 3"},
+            {"l": 2, "r": 3, "range": [2, 3], "note": "sum = 5. Length 2"},
+            {"l": 2, "r": 4, "range": [2, 4], "note": "sum = 7. Length 3, best stays 3"}
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "Why must the numbers be zero or more here?",
+          "options": ["So growing adds and shrinking takes away", "So the array is sorted", "So the sum fits in int", "So r can stop early"],
+          "answer": 0,
+          "why": "With negative numbers, dropping one could make the sum bigger, and moving l stops making sense."
+        },
+        {
+          "type": "blank",
+          "prompt": "Shrink until the window is fine",
+          "code": "___ (sum > S) sum -= a[l++];",
+          "options": ["while", "if", "for"],
+          "answer": 0,
+          "why": "One step may not be enough: keep dropping until it fits."
+        },
+        {
+          "type": "card",
+          "title": "Longest substring with no repeats",
+          "body": "Count each character in the window. When the new character shows up twice, move l until it's there only once.",
+          "code": "int cnt[256] = {}, l = 0, best = 0;\nfor (int r = 0; r < n; r++) {\n    cnt[s[r]]++;\n    while (cnt[s[r]] > 1) cnt[s[l++]]--;\n    best = max(best, r - l + 1);\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: s = abcab",
+          "array": ["a", "b", "c", "a", "b"],
+          "frames": [
+            {"l": 0, "r": 0, "range": [0, 0], "note": "Window a. Length 1"},
+            {"l": 0, "r": 2, "range": [0, 2], "note": "abc, no repeats. Length 3"},
+            {"l": 0, "r": 3, "range": [0, 3], "note": "A second a! Move l past the first one"},
+            {"l": 1, "r": 3, "range": [1, 3], "note": "bca. Length 3"},
+            {"l": 1, "r": 4, "range": [1, 4], "note": "A second b! Move l past it"},
+            {"l": 2, "r": 4, "range": [2, 4], "note": "cab. best = 3"}
+          ]
+        },
+        {
+          "type": "type",
+          "prompt": "s = pwwkew. Length of the longest substring with no repeats?",
+          "answer": "3",
+          "why": "wke. Note pwke isn't a substring: the letters must be next to each other."
+        },
+        {
+          "type": "choice",
+          "prompt": "How many times can l move in total?",
+          "options": ["At most n", "About n²", "Exactly k", "Never"],
+          "answer": 0,
+          "why": "l only goes forward and never passes the end, so the whole loop is O(n)."
+        },
+        {
+          "type": "type",
+          "prompt": "s = aaaa. What is the longest substring with no repeats?",
+          "answer": "1",
+          "why": "Every second a forces l forward, so the window never holds more than one."
+        },
+        {
+          "type": "order",
+          "prompt": "Build the grow and shrink loop",
+          "lines": [
+            "for (int r = 0; r < n; r++) {",
+            "add a[r] to the window;",
+            "while (the window breaks the rule)",
+            "remove a[l++];",
+            "best = max(best, r - l + 1);",
+            "}"
+          ],
+          "why": "Grow, fix, then measure."
+        },
+        {
+          "type": "choice",
+          "prompt": "Which fits grow and shrink?",
+          "options": ["Shortest subarray with sum ≥ S, positive numbers", "Sum of one fixed range, asked many times", "k-th smallest element", "Count inversions"],
+          "answer": 0,
+          "why": "Grow until the sum is big enough, then shrink while it still is, keeping the shortest."
+        },
+        {
+          "type": "match",
+          "prompt": "Match each part to its job",
+          "pairs": [
+            ["r", "grows the window"],
+            ["l", "shrinks the window"],
+            ["r − l + 1", "window length"]
+          ],
+          "why": "Two forward-only pointers frame the window."
+        }
+      ]
+    }
+  ]
+}
