@@ -1,0 +1,207 @@
+{
+  "id": "bfs-dfs",
+  "title": "BFS and DFS",
+  "summary": "Explore a graph level by level, or as deep as it goes",
+  "icon": "◎",
+  "color": "rose",
+  "practice": {"cf": "dfs and similar", "lc": "Breadth-First Search"},
+  "lessons": [
+    {
+      "id": "bfs-dfs.1",
+      "title": "Graphs and BFS",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Store a graph as lists",
+          "body": "Number the nodes 0 to n − 1. For each node keep a list of its neighbours. That's an adjacency list: O(n + m) memory for n nodes and m edges.",
+          "code": "vector<vector<int>> g(n);\nfor (auto [u, v] : edges) {\n    g[u].push_back(v);\n    g[v].push_back(u);\n}"
+        },
+        {
+          "type": "choice",
+          "prompt": "An undirected graph has 5 edges. How many entries are in all the lists together?",
+          "options": ["10", "5", "25", "20"],
+          "answer": 0,
+          "why": "Each edge is stored twice, once at each end."
+        },
+        {
+          "type": "card",
+          "title": "BFS: ripples in a pond",
+          "body": "Start at s with distance 0. Take nodes from a queue in order. Each neighbour not seen yet gets distance + 1 and joins the queue. Nodes come out nearest first, so dist[] is the shortest path when every edge counts as 1.",
+          "code": "vector<int> dist(n, -1);\nqueue<int> q;\ndist[s] = 0; q.push(s);\nwhile (!q.empty()) {\n    int u = q.front(); q.pop();\n    for (int v : g[u])\n        if (dist[v] == -1) {\n            dist[v] = dist[u] + 1;\n            q.push(v);\n        }\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: dist[] from node 0",
+          "array": ["0", "–", "–", "–", "–", "–"],
+          "frames": [
+            {"u": 0, "note": "Edges 0–1, 0–2, 1–3, 2–3, 3–4, 4–5. Start: dist[0] = 0"},
+            {"array": ["0", "1", "1", "–", "–", "–"], "u": 0, "note": "Take 0. Its neighbours 1 and 2 get distance 1"},
+            {"array": ["0", "1", "1", "2", "–", "–"], "u": 1, "note": "Take 1. Node 3 gets distance 2"},
+            {"u": 2, "note": "Take 2. Node 3 already has a distance: skip it"},
+            {"array": ["0", "1", "1", "2", "3", "–"], "u": 3, "note": "Take 3. Node 4 gets distance 3"},
+            {"array": ["0", "1", "1", "2", "3", "4"], "u": 4, "note": "Take 4. Node 5 gets 4. Every node reached"}
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "Why check dist[v] == -1 before pushing v?",
+          "options": ["So each node joins the queue once", "To find negative edges", "To keep the queue sorted", "It's optional"],
+          "answer": 0,
+          "why": "Without it nodes are pushed again and again, and on a cycle BFS never ends."
+        },
+        {
+          "type": "blank",
+          "prompt": "Take the oldest node first",
+          "code": "int u = q.___(); q.pop();",
+          "options": ["front", "back", "top"],
+          "answer": 0,
+          "why": "A queue is first in, first out. That's what makes BFS go level by level."
+        },
+        {
+          "type": "type",
+          "prompt": "A path 0–1–2–3–4. BFS from node 0. What is dist[4]?",
+          "answer": "4",
+          "why": "Each step along the path adds 1."
+        },
+        {
+          "type": "choice",
+          "prompt": "How long does BFS take with n nodes and m edges?",
+          "options": ["O(n + m)", "O(n · m)", "O(n²)", "O(m log n)"],
+          "answer": 0,
+          "why": "Every node is taken once and every list is read once."
+        },
+        {
+          "type": "card",
+          "title": "Grids are graphs too",
+          "body": "Each cell is a node. Its neighbours are up, down, left and right. Walls and cells outside the grid are skipped.",
+          "code": "int dr[] = {-1, 1, 0, 0}, dc[] = {0, 0, -1, 1};\nfor (int d = 0; d < 4; d++) {\n    int nr = r + dr[d], nc = c + dc[d];\n    if (nr < 0 || nr >= R) continue;\n    if (nc < 0 || nc >= C) continue;\n    if (grid[nr][nc] == '#') continue;\n    if (dist[nr][nc] != -1) continue;\n    dist[nr][nc] = dist[r][c] + 1;\n    q.push({nr, nc});\n}"
+        },
+        {
+          "type": "type",
+          "prompt": "Empty 3 × 3 grid. Fewest moves from the top-left cell to the bottom-right one?",
+          "answer": "4",
+          "why": "Two moves down and two moves right, in any order."
+        },
+        {
+          "type": "choice",
+          "prompt": "Edges now have different lengths. Is plain BFS still enough?",
+          "options": ["No, use Dijkstra", "Yes, always", "Yes, with a stack", "Yes, if n is small"],
+          "answer": 0,
+          "why": "BFS counts edges, not lengths. With lengths, Dijkstra and a priority queue do the job."
+        },
+        {
+          "type": "order",
+          "prompt": "Put BFS in order",
+          "lines": [
+            "dist[s] = 0; q.push(s);",
+            "while (!q.empty()) {",
+            "int u = q.front(); q.pop();",
+            "for (int v : g[u]) if (dist[v] == -1)",
+            "dist[v] = dist[u] + 1, q.push(v);",
+            "}"
+          ],
+          "why": "Seed the queue, then take, look and push until it's empty."
+        }
+      ]
+    },
+    {
+      "id": "bfs-dfs.2",
+      "title": "DFS and components",
+      "steps": [
+        {
+          "type": "card",
+          "title": "DFS: go deep first",
+          "body": "From a node, jump to a neighbour you haven't seen, then to its neighbour, as far as you can. When you're stuck, back up. Recursion does the backing up for you.",
+          "code": "vector<bool> seen(n);\nvoid dfs(int u) {\n    seen[u] = true;\n    for (int v : g[u])\n        if (!seen[v]) dfs(v);\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: visit order from node 0",
+          "array": ["1", "–", "–", "–", "–"],
+          "frames": [
+            {"u": 0, "note": "Edges 0–1, 0–2, 1–3, 1–4. Node 0 is visited 1st"},
+            {"array": ["1", "2", "–", "–", "–"], "u": 1, "note": "Go deep: 0's first neighbour, 1"},
+            {"array": ["1", "2", "–", "3", "–"], "u": 3, "note": "Then 1's neighbour 3. Stuck: back up to 1"},
+            {"array": ["1", "2", "–", "3", "4"], "u": 4, "note": "1's next neighbour, 4. Stuck: back up to 0"},
+            {"array": ["1", "2", "5", "3", "4"], "u": 2, "note": "0's next neighbour, 2. Every node seen"}
+          ]
+        },
+        {
+          "type": "choice",
+          "prompt": "Same tree, neighbours in increasing order. Which order does DFS from 0 visit?",
+          "options": ["0, 1, 3, 4, 2", "0, 1, 2, 3, 4", "0, 2, 1, 3, 4", "0, 3, 4, 1, 2"],
+          "answer": 0,
+          "why": "Deep first: 1, then 1's children 3 and 4, and only then 2. BFS would give 0, 1, 2, 3, 4."
+        },
+        {
+          "type": "blank",
+          "prompt": "Go deeper",
+          "code": "for (int v : g[u]) if (!seen[v]) ___(v);",
+          "options": ["dfs", "bfs", "return"],
+          "answer": 0,
+          "why": "The recursive call is the step that goes deeper."
+        },
+        {
+          "type": "card",
+          "title": "Counting components",
+          "body": "Start a DFS from every node not seen yet. Each run paints one connected piece, so the number of runs is the number of components.",
+          "code": "int comps = 0;\nfor (int u = 0; u < n; u++)\n    if (!seen[u]) { dfs(u); comps++; }"
+        },
+        {
+          "type": "type",
+          "prompt": "6 nodes, edges 0–1, 1–2 and 3–4. How many components?",
+          "answer": "3",
+          "why": "{0, 1, 2}, {3, 4} and node 5 on its own."
+        },
+        {
+          "type": "choice",
+          "prompt": "A grid of land and water. You count islands. What does each DFS run cover?",
+          "options": ["One whole island", "One cell", "One row", "The biggest island"],
+          "answer": 0,
+          "why": "Flood fill: one run reaches every land cell joined to the start."
+        },
+        {
+          "type": "choice",
+          "prompt": "When is deep recursion a risk?",
+          "options": ["A chain of 10⁶ nodes can overflow the stack", "Never in C++", "Only in BFS", "Only on trees"],
+          "answer": 0,
+          "why": "Each call uses stack space. For very long chains, use your own stack or BFS."
+        },
+        {
+          "type": "card",
+          "title": "BFS or DFS?",
+          "body": "Shortest path when every edge counts as 1: BFS. Just reaching things, like components, flood fill or walking a tree: either works, and DFS is shorter to write."
+        },
+        {
+          "type": "type",
+          "prompt": "A tree has 10 nodes. How many edges?",
+          "answer": "9",
+          "why": "A tree on n nodes always has n − 1 edges. One fewer and it falls apart; one more makes a cycle."
+        },
+        {
+          "type": "order",
+          "prompt": "Count the components",
+          "lines": [
+            "int comps = 0;",
+            "for (int u = 0; u < n; u++)",
+            "if (!seen[u]) {",
+            "dfs(u);",
+            "comps++;",
+            "}"
+          ],
+          "why": "Every fresh node starts a new piece."
+        },
+        {
+          "type": "match",
+          "prompt": "Match the tool",
+          "pairs": [
+            ["Shortest path, edges of 1", "BFS"],
+            ["BFS keeps nodes in", "a queue"],
+            ["DFS without recursion uses", "a stack"]
+          ],
+          "why": "Queue for level by level, stack for deep first."
+        }
+      ]
+    }
+  ]
+}
