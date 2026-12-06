@@ -67,7 +67,7 @@ public class LessonActivity extends Activity {
     private View progressFill;
     private FrameLayout progressTrack;
     private TextView comboView;
-    private TextView soundView;
+    private android.widget.ImageView soundView;
     private ScrollView scroll;
     private LinearLayout body;
     private LinearLayout feedback;
@@ -85,6 +85,8 @@ public class LessonActivity extends Activity {
     private final List<String> bank = new ArrayList<>();
     private LinearLayout answerArea;
     private FlowLayout bankArea;
+    private final List<TextView> tapCells = new ArrayList<>();
+    private final java.util.TreeSet<Integer> tapPicked = new java.util.TreeSet<>();
     // Type.
     private EditText input;
     // Trace.
@@ -175,7 +177,7 @@ public class LessonActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(8), dp(12), dp(10), dp(4));
-        TextView close = iconButton("✕", "Close lesson");
+        android.widget.ImageView close = iconButton(R.drawable.ic_close, "Close lesson");
         close.setOnClickListener(v -> finish());
         top.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
         progressTrack = new FrameLayout(this);
@@ -194,12 +196,11 @@ public class LessonActivity extends Activity {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cp.leftMargin = dp(10);
         top.addView(comboView, cp);
-        soundView = iconButton(Sfx.enabled(this) ? "🔊" : "🔇", "Sound on or off");
-        soundView.setTextSize(17);
+        soundView = iconButton(Sfx.enabled(this) ? R.drawable.ic_volume_on : R.drawable.ic_volume_off, "Sound on or off");
         soundView.setOnClickListener(v -> {
             boolean on = !Sfx.enabled(this);
             Sfx.setEnabled(this, on);
-            soundView.setText(on ? "🔊" : "🔇");
+            soundView.setImageResource(on ? R.drawable.ic_volume_on : R.drawable.ic_volume_off);
             if (on) Sfx.play(this, Sfx.TAP);
         });
         top.addView(soundView, new LinearLayout.LayoutParams(dp(44), dp(44)));
@@ -237,13 +238,13 @@ public class LessonActivity extends Activity {
         setContentView(container);
     }
 
-    private TextView iconButton(String glyph, String description) {
-        TextView t = new TextView(this);
-        t.setText(glyph);
-        t.setTextSize(20);
-        t.setTextColor(getColor(R.color.subtext));
-        t.setGravity(Gravity.CENTER);
+    private android.widget.ImageView iconButton(int icon, String description) {
+        android.widget.ImageView t = new android.widget.ImageView(this);
+        t.setImageResource(icon);
+        t.setImageTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.subtext)));
+        t.setPadding(dp(10), dp(10), dp(10), dp(10));
         t.setContentDescription(description);
+        t.setBackgroundResource(android.R.drawable.list_selector_background);
         return t;
     }
 
@@ -267,7 +268,7 @@ public class LessonActivity extends Activity {
         action.animate().alpha(enabled ? 1f : 0.35f).setDuration(150);
     }
 
-    /** 🔥 counter for right-first-time answers in a row; the bar turns amber while it's hot. */
+    /** Flame counter for right-first-time answers in a row; the bar turns amber while it's hot. */
     private void showCombo() {
         boolean hot = combo >= 3;
         Ui.tint(progressFill, hot ? getColor(R.color.amber) : ink, 8, 0xFF);
@@ -277,7 +278,9 @@ public class LessonActivity extends Activity {
             }
             return;
         }
-        comboView.setText("🔥" + combo);
+        comboView.setText(String.valueOf(combo));
+        Ui.iconStart(comboView, R.drawable.ic_fire, getColor(R.color.amber), 18);
+        comboView.setCompoundDrawablePadding(dp(2));
         comboView.setVisibility(View.VISIBLE);
         comboView.setScaleX(1.6f);
         comboView.setScaleY(1.6f);
@@ -314,7 +317,9 @@ public class LessonActivity extends Activity {
 
     private View listenChip(final String text) {
         TextView t = new TextView(this);
-        t.setText("🔊  Listen");
+        t.setText("Listen");
+        Ui.iconStart(t, R.drawable.ic_volume_on, getColor(R.color.text), 16);
+        t.setCompoundDrawablePadding(dp(6));
         t.setTextSize(13);
         t.setTypeface(getResources().getFont(R.font.hg_semibold));
         t.setTextColor(getColor(R.color.text));
@@ -359,6 +364,9 @@ public class LessonActivity extends Activity {
             case "type":
                 renderType(step);
                 break;
+            case "tap":
+                renderTap(step);
+                break;
             default:
                 renderChoice(step, step.optString("type").equals("blank"));
         }
@@ -388,6 +396,93 @@ public class LessonActivity extends Activity {
         body.addView(text(step.optString("prompt"), 21, getColor(R.color.text), R.font.hg_extrabold), wide(14));
         String code = step.optString("code", "");
         if (code.length() > 0) body.addView(Code.block(this, code), wide(16));
+        hintChip(step);
+    }
+
+    /** A "Hint" pill that opens into the step's hint the first time it's tapped. */
+    private void hintChip(JSONObject step) {
+        final String hint = step.optString("hint", "");
+        if (hint.isEmpty()) return;
+        final TextView t = text("Hint", 13, getColor(R.color.amber), R.font.hg_semibold);
+        Ui.iconStart(t, R.drawable.ic_bulb, getColor(R.color.amber), 16);
+        t.setCompoundDrawablePadding(dp(6));
+        t.setPadding(dp(12), dp(7), dp(14), dp(7));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(100));
+        g.setStroke(dp(1.5f), getColor(R.color.amber));
+        t.setBackground(g);
+        t.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(this, R.animator.press));
+        t.setOnClickListener(v -> {
+            if (t.getTag() != null) return;
+            t.setTag(true);
+            Sfx.play(this, Sfx.TAP);
+            t.setText(hint);
+            t.setTextColor(getColor(R.color.text));
+            t.setTextSize(15);
+            t.setTypeface(getResources().getFont(R.font.hg_regular));
+            t.setPadding(dp(14), dp(12), dp(14), dp(12));
+            Ui.tint(t, getColor(R.color.p_butter), 16, 0xFF);
+            Ui.iconStart(t, R.drawable.ic_bulb, getColor(R.color.amber), 18);
+            pop(t);
+        });
+        body.addView(t, wrap(12));
+    }
+
+    // ---- tap the cells
+
+    private void renderTap(JSONObject step) {
+        tag("Tap to pick");
+        prompt(step);
+        tapCells.clear();
+        tapPicked.clear();
+        FlowLayout row = new FlowLayout(this);
+        List<String> values = strings(step.optJSONArray("array"));
+        for (int i = 0; i < values.size(); i++) {
+            final int index = i;
+            TextView cell = text(values.get(i), 18, getColor(R.color.text), R.font.hg_extrabold);
+            cell.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            cell.setGravity(Gravity.CENTER);
+            cell.setMinWidth(dp(52));
+            cell.setMinHeight(dp(52));
+            cell.setPadding(dp(10), dp(6), dp(10), dp(6));
+            cell.setBackground(box(getColor(R.color.card), getColor(R.color.hairline)));
+            cell.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(this, R.animator.press));
+            cell.setOnClickListener(v -> {
+                if (checked) return;
+                boolean on = tapPicked.add(index);
+                if (!on) tapPicked.remove(index);
+                Sfx.play(this, Sfx.TAP, on ? 1.1f : 0.85f);
+                cell.setBackground(on ? box(fill, ink) : box(getColor(R.color.card), getColor(R.color.hairline)));
+                cell.setTextColor(on ? ink : getColor(R.color.text));
+                setAction("Check", !tapPicked.isEmpty());
+            });
+            tapCells.add(cell);
+            row.addView(cell, new ViewGroup.MarginLayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        body.addView(row, wide(20));
+        TextView index = text("Tap every one that fits, then Check", 13, getColor(R.color.faint), R.font.hg_regular);
+        body.addView(index, wrap(10));
+        stagger(tapCells, 100);
+        setAction("Check", false);
+    }
+
+    private java.util.TreeSet<Integer> tapAnswer(JSONObject step) {
+        java.util.TreeSet<Integer> want = new java.util.TreeSet<>();
+        JSONArray arr = step.optJSONArray("answer");
+        for (int i = 0; arr != null && i < arr.length(); i++) want.add(arr.optInt(i));
+        return want;
+    }
+
+    /** Right picks go green, wrong picks red, missed ones get a green outline. */
+    private void colorTaps(java.util.Set<Integer> want) {
+        for (int i = 0; i < tapCells.size(); i++) {
+            TextView c = tapCells.get(i);
+            boolean picked = tapPicked.contains(i), should = want.contains(i);
+            if (picked && should) c.setBackground(box(getColor(R.color.p_mint), getColor(R.color.mint)));
+            else if (picked) c.setBackground(box(getColor(R.color.p_peach), getColor(R.color.coral)));
+            else if (should) c.setBackground(box(getColor(R.color.card), getColor(R.color.mint)));
+            c.setTextColor(getColor(R.color.text));
+        }
     }
 
     /** Children fade and rise in one after another. */
@@ -623,7 +718,15 @@ public class LessonActivity extends Activity {
     private void renderType(JSONObject step) {
         tag("Type the answer");
         prompt(step);
+        // Built in code with only our style, so it misses the EditText defaults that make it touch-focusable.
         input = new EditText(this, null, 0, R.style.Input);
+        input.setFocusable(true);
+        input.setFocusableInTouchMode(true);
+        input.setClickable(true);
+        input.setLongClickable(true);
+        input.setCursorVisible(true);
+        input.setSingleLine(true);
+        input.setOnClickListener(v -> showKeyboard());
         input.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         input.setTextSize(20);
         input.setHint("Your answer");
@@ -646,10 +749,14 @@ public class LessonActivity extends Activity {
         });
         body.addView(input, wide(20));
         setAction("Check", false);
-        input.postDelayed(() -> {
-            input.requestFocus();
-            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(input, 0);
-        }, 350);
+        input.postDelayed(this::showKeyboard, 350);
+    }
+
+    private void showKeyboard() {
+        if (input == null || checked) return;
+        input.requestFocus();
+        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
+        scroll.postDelayed(() -> scroll.smoothScrollTo(0, input.getBottom()), 250);
     }
 
     private static String normalize(String s) {
@@ -817,6 +924,17 @@ public class LessonActivity extends Activity {
             right = picked.equals(want);
             if (!right) fix = String.join("\n", want);
             target = answerArea;
+        } else if (type.equals("tap")) {
+            java.util.TreeSet<Integer> want = tapAnswer(step);
+            right = tapPicked.equals(want);
+            if (!right) {
+                List<String> values = strings(step.optJSONArray("array"));
+                List<String> show = new ArrayList<>();
+                for (int i : want) if (i < values.size()) show.add(values.get(i));
+                answer = String.join(", ", show);
+            }
+            colorTaps(want);
+            target = (View) tapCells.get(0).getParent();
         } else if (type.equals("type")) {
             right = typedRight(step);
             if (!right) answer = step.optString("answer");
@@ -831,7 +949,7 @@ public class LessonActivity extends Activity {
         }
         checked = true;
         if (type.equals("order")) colorAnswer(right);
-        else if (!type.equals("type")) styleOptions();
+        else if (!type.equals("type") && !type.equals("tap")) styleOptions();
         questions++;
         if (!right) {
             mistakes++;
@@ -896,8 +1014,11 @@ public class LessonActivity extends Activity {
         feedback.removeAllViews();
         int color = getColor(right ? R.color.mint : R.color.coral);
         Ui.tint(feedback, getColor(right ? R.color.p_mint : R.color.p_peach), 20, 0xFF);
-        String head = right ? (combo >= 3 ? "🔥 " + combo + " in a row!" : PRAISE[(questions + combo) % PRAISE.length]) : "Not quite";
-        feedback.addView(text((right ? "✓  " : "✕  ") + head, 18, color, R.font.hg_extrabold));
+        String head = right ? (combo >= 3 ? combo + " in a row!" : PRAISE[(questions + combo) % PRAISE.length]) : "Not quite";
+        TextView headView = text(head, 18, color, R.font.hg_extrabold);
+        headView.setGravity(Gravity.CENTER_VERTICAL);
+        Ui.iconStart(headView, right ? (combo >= 3 ? R.drawable.ic_fire : R.drawable.ic_check) : R.drawable.ic_close, color, 22);
+        feedback.addView(headView);
         if (answer != null) feedback.addView(text("Answer: " + answer, 15, getColor(R.color.text), R.font.hg_semibold), wide(4));
         if (why.length() > 0) feedback.addView(text(why, 14.5f, getColor(R.color.text), R.font.hg_regular), wide(4));
         if (fix != null) feedback.addView(Code.block(this, fix), wide(10));
@@ -934,7 +1055,12 @@ public class LessonActivity extends Activity {
         starRow.setGravity(Gravity.CENTER);
         for (int i = 0; i < 3; i++) {
             final boolean earned = i < stars;
-            final TextView s = text("★", i == 1 ? 72 : 56, earned ? getColor(R.color.amber) : getColor(R.color.hairline), R.font.hg_extrabold);
+            final TextView s = text("", i == 1 ? 72 : 56, earned ? getColor(R.color.amber) : getColor(R.color.hairline), R.font.hg_extrabold);
+            int px = dp(i == 1 ? 76 : 58);
+            android.graphics.drawable.Drawable star = getDrawable(R.drawable.ic_star).mutate();
+            star.setTint(earned ? getColor(R.color.amber) : getColor(R.color.hairline));
+            star.setBounds(0, 0, px, px);
+            s.setCompoundDrawables(star, null, null, null);
             s.setScaleX(0);
             s.setScaleY(0);
             if (i != 1) s.setTranslationY(dp(14));
@@ -964,7 +1090,10 @@ public class LessonActivity extends Activity {
         final TextView xpValue = tileValue("+0", getColor(R.color.amber));
         tiles.addView(tile(xpValue, "XP", getColor(R.color.p_butter)), tileParams(true));
         tiles.addView(tile(tileValue(accuracy + "%", getColor(R.color.mint)), "Accuracy", getColor(R.color.p_mint)), tileParams(true));
-        tiles.addView(tile(tileValue("🔥" + bestCombo, getColor(R.color.coral)), "Best combo", getColor(R.color.p_peach)), tileParams(false));
+        TextView comboValue = tileValue(String.valueOf(bestCombo), getColor(R.color.coral));
+        Ui.iconStart(comboValue, R.drawable.ic_fire, getColor(R.color.coral), 22);
+        comboValue.setCompoundDrawablePadding(dp(2));
+        tiles.addView(tile(comboValue, "Best combo", getColor(R.color.p_peach)), tileParams(false));
         body.addView(tiles, wide(30));
         List<View> rise = new ArrayList<>();
         for (int i = 0; i < tiles.getChildCount(); i++) rise.add(tiles.getChildAt(i));
@@ -979,7 +1108,8 @@ public class LessonActivity extends Activity {
 
         int today = LearnDb.get(this).todayXp();
         if (today >= LearnDb.DAILY_GOAL && today - xp < LearnDb.DAILY_GOAL) {
-            TextView goal = text("🎯  Daily goal reached · " + LearnDb.get(this).streak() + " day streak", 15, ink, R.font.hg_semibold);
+            TextView goal = text("Daily goal reached · " + LearnDb.get(this).streak() + " day streak", 15, ink, R.font.hg_semibold);
+            Ui.iconStart(goal, R.drawable.ic_target, ink, 18);
             goal.setGravity(Gravity.CENTER);
             goal.setPadding(dp(16), dp(10), dp(16), dp(10));
             Ui.tint(goal, fill, 100, 0xFF);
@@ -991,7 +1121,8 @@ public class LessonActivity extends Activity {
         java.util.List<com.kun.cfdaily.data.Badges.Badge> fresh = com.kun.cfdaily.data.Badges.fresh(this);
         if (!fresh.isEmpty()) {
             com.kun.cfdaily.data.Badges.Badge b = fresh.get(0);
-            TextView badge = text(b.emoji + "  New badge: " + b.name, 15, getColor(com.kun.cfdaily.data.Badges.INKS[b.color]), R.font.hg_extrabold);
+            TextView badge = text("New badge: " + b.name, 15, getColor(com.kun.cfdaily.data.Badges.INKS[b.color]), R.font.hg_extrabold);
+            Ui.iconStart(badge, b.icon, getColor(com.kun.cfdaily.data.Badges.INKS[b.color]), 20);
             badge.setGravity(Gravity.CENTER);
             badge.setPadding(dp(16), dp(10), dp(16), dp(10));
             Ui.tint(badge, getColor(com.kun.cfdaily.data.Badges.FILLS[b.color]), 100, 0xFF);
