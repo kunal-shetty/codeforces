@@ -5,17 +5,11 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.time.Instant;
 import java.time.LocalDate;
 
 /** Lesson results and daily XP. One database for both sites: what you learn doesn't depend on where you practise. */
 public class LearnDb extends SQLiteOpenHelper {
 
-    // Keep in sync with backend/app/content.py.
     public static final int LESSON_XP = 10;
     public static final int PERFECT_BONUS = 5;
     public static final int DAILY_GOAL = 20;
@@ -102,6 +96,28 @@ public class LearnDb extends SQLiteOpenHelper {
         return n;
     }
 
+    public int perfectLessons() {
+        return intQuery("SELECT COUNT(*) FROM lessons WHERE stars=3");
+    }
+
+    /** Longest run of days in a row with a lesson. */
+    public int bestStreak() {
+        Cursor c = getReadableDatabase().rawQuery("SELECT day FROM days WHERE xp>0 ORDER BY day", null);
+        int best = 0, run = 0;
+        LocalDate prev = null;
+        try {
+            while (c.moveToNext()) {
+                LocalDate d = LocalDate.parse(c.getString(0));
+                run = prev != null && prev.plusDays(1).equals(d) ? run + 1 : 1;
+                best = Math.max(best, run);
+                prev = d;
+            }
+        } finally {
+            c.close();
+        }
+        return best;
+    }
+
     private int intQuery(String sql, String... args) {
         Cursor c = getReadableDatabase().rawQuery(sql, args);
         try {
@@ -111,67 +127,4 @@ public class LearnDb extends SQLiteOpenHelper {
         }
     }
 
-    // ---------------------------------------------------------------- sync with the server
-
-    /** Everything this phone knows, in the shape of POST /progress/sync. */
-    public JSONObject syncBody() throws JSONException {
-        JSONArray lessons = new JSONArray();
-        Cursor c = getReadableDatabase().rawQuery("SELECT id, stars, xp, completions, first_at FROM lessons", null);
-        try {
-            while (c.moveToNext()) {
-                lessons.put(new JSONObject().put("lesson_id", c.getString(0)).put("stars", c.getInt(1)).put("xp", c.getInt(2))
-                        .put("completions", c.getInt(3)).put("completed_at", Instant.ofEpochMilli(c.getLong(4)).toString()));
-            }
-        } finally {
-            c.close();
-        }
-        JSONArray days = new JSONArray();
-        Cursor d = getReadableDatabase().rawQuery("SELECT day, xp FROM days", null);
-        try {
-            while (d.moveToNext()) days.put(new JSONObject().put("day", d.getString(0)).put("xp", d.getInt(1)));
-        } finally {
-            d.close();
-        }
-        return new JSONObject().put("lessons", lessons).put("days", days);
-    }
-
-    /** ISO time from the server, with or without an offset (a naive time is UTC). */
-    private static long parseTime(String s) {
-        try {
-            return java.time.OffsetDateTime.parse(s).toInstant().toEpochMilli();
-        } catch (Exception withoutOffset) {
-            try {
-                return java.time.LocalDateTime.parse(s).toInstant(java.time.ZoneOffset.UTC).toEpochMilli();
-            } catch (Exception e) {
-                return System.currentTimeMillis();
-            }
-        }
-    }
-
-    /** Takes the server's merged state: keeps the better of each value, as the server does. */
-    public synchronized void merge(JSONObject state) throws JSONException {
-        SQLiteDatabase db = getWritableDatabase();
-        db.beginTransaction();
-        try {
-            JSONArray lessons = state.getJSONArray("lessons");
-            for (int i = 0; i < lessons.length(); i++) {
-                JSONObject l = lessons.getJSONObject(i);
-                String id = l.getString("lesson_id");
-                int stars = l.getInt("stars"), xp = l.getInt("xp"), completions = l.getInt("completions");
-                long first = parseTime(l.optString("first_completed_at"));
-                db.execSQL("INSERT OR IGNORE INTO lessons VALUES(?,?,?,?,?)", new Object[]{id, stars, xp, completions, first});
-                db.execSQL("UPDATE lessons SET stars=MAX(stars,?), xp=MAX(xp,?), completions=MAX(completions,?), first_at=MIN(first_at,?) WHERE id=?",
-                        new Object[]{stars, xp, completions, first, id});
-            }
-            JSONArray days = state.getJSONArray("days");
-            for (int i = 0; i < days.length(); i++) {
-                JSONObject d = days.getJSONObject(i);
-                db.execSQL("INSERT OR IGNORE INTO days VALUES(?,0)", new Object[]{d.getString("day")});
-                db.execSQL("UPDATE days SET xp=MAX(xp,?) WHERE day=?", new Object[]{d.getInt("xp"), d.getString("day")});
-            }
-            db.setTransactionSuccessful();
-        } finally {
-            db.endTransaction();
-        }
-    }
 }
