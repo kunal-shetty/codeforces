@@ -48,7 +48,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView style="@style/Heading" android:layout_width="0dp" android:layout_marginBottom="0dp" android:layout_weight="1" android:text="🏅  Badges" />
+                <TextView style="@style/Heading" android:layout_width="0dp" android:layout_marginBottom="0dp" android:layout_weight="1" android:drawableStart="@drawable/ic_medal" android:drawablePadding="10dp" android:drawableTint="@color/amber" android:gravity="center_vertical" android:text="Badges" />
 
                 <TextView android:id="@+id/badge_count" style="@style/Badge" />
             </LinearLayout>
@@ -71,7 +71,7 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView style="@style/Heading" android:layout_width="0dp" android:layout_marginBottom="0dp" android:layout_weight="1" android:text="✅  Recent ACs" />
+                <TextView style="@style/Heading" android:layout_width="0dp" android:layout_marginBottom="0dp" android:layout_weight="1" android:drawableStart="@drawable/ic_done_all" android:drawablePadding="10dp" android:drawableTint="@color/mint" android:gravity="center_vertical" android:text="Recent ACs" />
 
                 <TextView android:id="@+id/ac_week" style="@style/Badge" />
             </LinearLayout>
@@ -107,7 +107,7 @@
 
         <LinearLayout android:id="@+id/h2h_card" style="@style/Card" android:visibility="gone">
 
-            <TextView style="@style/Heading" android:text="⚔  Head to head" />
+            <TextView style="@style/Heading" android:drawableStart="@drawable/ic_swords" android:drawablePadding="10dp" android:drawableTint="@color/violet" android:gravity="center_vertical" android:text="Head to head" />
 
             <com.kun.cfdaily.ui.FlowLayout
                 android:id="@+id/h2h_pick"
@@ -130,7 +130,7 @@
 
         <LinearLayout android:id="@+id/radar_card" style="@style/Card">
 
-            <TextView style="@style/Heading" android:text="🎯  Tag radar" />
+            <TextView style="@style/Heading" android:drawableStart="@drawable/ic_target" android:drawablePadding="10dp" android:drawableTint="@color/coral" android:gravity="center_vertical" android:text="Tag radar" />
 
             <com.kun.cfdaily.ui.RadarView
                 android:id="@+id/radar"
