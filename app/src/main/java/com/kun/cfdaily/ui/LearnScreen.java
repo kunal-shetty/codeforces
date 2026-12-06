@@ -131,21 +131,21 @@ public class LearnScreen extends Screen {
             bubble.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             TextView face = new TextView(a);
             face.setGravity(Gravity.CENTER);
-            face.setText(open ? u.icon : "🔒");
+            face.setText(open ? u.icon : "");
             face.setTextSize(open ? 26 : 20);
             face.setTypeface(a.getResources().getFont(R.font.hg_extrabold));
             face.setTextColor(open ? 0xFFFFFFFF : a.getColor(R.color.faint));
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
             dot.setColor(open ? ink : a.getColor(R.color.raised));
-            face.setBackground(dot);
+            face.setBackground(open ? dot : locked(dot, 22));
             face.setElevation(open ? Ui.dp(a, 3) : 0);
             FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             fp.setMargins(Ui.dp(a, 11), Ui.dp(a, 11), Ui.dp(a, 11), Ui.dp(a, 11));
             bubble.addView(face, fp);
             if (finished) {
                 TextView check = new TextView(a);
-                check.setText("✓");
+                check.setText("");
                 check.setGravity(Gravity.CENTER);
                 check.setTextSize(13);
                 check.setTypeface(a.getResources().getFont(R.font.hg_extrabold));
@@ -153,6 +153,9 @@ public class LearnScreen extends Screen {
                 GradientDrawable g = new GradientDrawable();
                 g.setShape(GradientDrawable.OVAL);
                 g.setColor(0xFFFFC24D);
+                check.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{g, Ui.icon(a, R.drawable.ic_check, 0xFF15141A, 14)}));
+                ((android.graphics.drawable.LayerDrawable) check.getBackground()).setLayerGravity(1, Gravity.CENTER);
+                ((android.graphics.drawable.LayerDrawable) check.getBackground()).setLayerSize(1, Ui.dp(a, 14), Ui.dp(a, 14));
                 check.setBackground(g);
                 check.setElevation(Ui.dp(a, 4));
                 FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(Ui.dp(a, 26), Ui.dp(a, 26), Gravity.TOP | Gravity.END);
@@ -185,6 +188,7 @@ public class LearnScreen extends Screen {
                 breathe(face);
             } else {
                 sub.setText(finished ? stars(Math.round(stars / (float) u.lessons.size())) : open ? done + "/" + u.lessons.size() : "Locked");
+                Ui.glyphs(sub);
                 sub.setTextColor(finished ? a.getColor(R.color.amber) : a.getColor(open ? R.color.subtext : R.color.faint));
             }
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -240,7 +244,7 @@ public class LearnScreen extends Screen {
             Ui.tint(row, l.index == next ? fill : a.getColor(R.color.raised), 18, 0xFF);
 
             TextView num = new TextView(a);
-            num.setText(stars > 0 ? "✓" : open ? String.valueOf(l.index + 1) : "🔒");
+            num.setText(stars > 0 ? "✓" : open ? String.valueOf(l.index + 1) : "");
             num.setGravity(Gravity.CENTER);
             num.setTextSize(stars > 0 || open ? 16 : 14);
             num.setTypeface(a.getResources().getFont(R.font.hg_extrabold));
@@ -248,7 +252,8 @@ public class LearnScreen extends Screen {
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
             dot.setColor(open ? ink : a.getColor(R.color.hairline));
-            num.setBackground(dot);
+            num.setBackground(open ? dot : locked(dot, 18));
+            Ui.glyphs(num);
             row.addView(num, new LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40)));
 
             LinearLayout texts = new LinearLayout(a);
@@ -261,6 +266,7 @@ public class LearnScreen extends Screen {
             texts.addView(name);
             TextView meta = new TextView(a);
             meta.setText(stars > 0 ? stars(stars) : l.steps.length() + " steps");
+            Ui.glyphs(meta);
             meta.setTextSize(13);
             meta.setTextColor(stars > 0 ? a.getColor(R.color.amber) : a.getColor(R.color.faint));
             texts.addView(meta);
@@ -350,6 +356,15 @@ public class LearnScreen extends Screen {
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < 3; i++) s.append(i < n ? '★' : '☆');
         return s.toString();
+    }
+
+    /** A round plate with a padlock in the middle. */
+    private android.graphics.drawable.Drawable locked(GradientDrawable plate, int iconDp) {
+        android.graphics.drawable.LayerDrawable d = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                plate, Ui.icon(a, R.drawable.ic_lock, a.getColor(R.color.faint), iconDp)});
+        d.setLayerGravity(1, Gravity.CENTER);
+        d.setLayerSize(1, Ui.dp(a, iconDp), Ui.dp(a, iconDp));
+        return d;
     }
 
     private GradientDrawable pill(int color) {
