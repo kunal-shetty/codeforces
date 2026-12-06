@@ -39,6 +39,52 @@
             </LinearLayout>
         </LinearLayout>
 
+        <LinearLayout android:id="@+id/badge_card" style="@style/Card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView style="@style/Heading" android:layout_width="0dp" android:layout_marginBottom="0dp" android:layout_weight="1" android:text="🏅  Badges" />
+
+                <TextView android:id="@+id/badge_count" style="@style/Badge" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/badge_grid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView android:id="@+id/btn_badges" style="@style/ChipGhost" android:layout_marginTop="12dp" android:text="See all badges" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/ac_card" style="@style/Card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView style="@style/Heading" android:layout_width="0dp" android:layout_marginBottom="0dp" android:layout_weight="1" android:text="✅  Recent ACs" />
+
+                <TextView android:id="@+id/ac_week" style="@style/Badge" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/ac_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView android:id="@+id/btn_acs" style="@style/ChipGhost" android:layout_marginTop="12dp" android:text="See all" />
+        </LinearLayout>
+
         <LinearLayout android:id="@+id/coach_card" style="@style/Card">
 
             <LinearLayout
@@ -57,6 +103,47 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/h2h_card" style="@style/Card" android:visibility="gone">
+
+            <TextView style="@style/Heading" android:text="⚔  Head to head" />
+
+            <com.kun.cfdaily.ui.FlowLayout
+                android:id="@+id/h2h_pick"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp" />
+
+            <LinearLayout
+                android:id="@+id/h2h_body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <com.kun.cfdaily.ui.DuelBarsView
+                android:id="@+id/h2h_bars"
+                android:layout_width="match_parent"
+                android:layout_height="110dp"
+                android:layout_marginTop="16dp" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/radar_card" style="@style/Card">
+
+            <TextView style="@style/Heading" android:text="🎯  Tag radar" />
+
+            <com.kun.cfdaily.ui.RadarView
+                android:id="@+id/radar"
+                android:layout_width="match_parent"
+                android:layout_height="290dp" />
+
+            <TextView android:id="@+id/tv_radar" style="@style/Label" android:layout_marginTop="6dp" android:textSize="12sp" />
+
+            <com.kun.cfdaily.ui.FlowLayout
+                android:id="@+id/radar_drill"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" />
         </LinearLayout>
 
         <LinearLayout style="@style/Card">
@@ -105,12 +192,6 @@
         <LinearLayout style="@style/Card">
 
             <TextView style="@style/Heading" android:text="Tags" />
-
-            <com.kun.cfdaily.ui.FlowLayout
-                android:id="@+id/weak_tags"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp" />
 
             <LinearLayout
                 android:id="@+id/tag_list"
