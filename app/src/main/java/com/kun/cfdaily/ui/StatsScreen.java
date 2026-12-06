@@ -247,12 +247,7 @@ public class StatsScreen extends Screen {
         t.setPadding(Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 10));
         Ui.tint(t, got ? a.getColor(Badges.FILLS[b.color]) : a.getColor(R.color.raised), 18, 0xFF);
         t.setStateListAnimator(android.animation.AnimatorInflater.loadStateListAnimator(a, R.animator.press));
-        TextView emoji = new TextView(a);
-        emoji.setText(b.emoji);
-        emoji.setTextSize(28);
-        emoji.setGravity(Gravity.CENTER);
-        emoji.setAlpha(got ? 1 : 0.28f);
-        t.addView(emoji, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        t.addView(badgeIcon(b, 46), new LinearLayout.LayoutParams(Ui.dp(a, 46), Ui.dp(a, 46)));
         TextView name = new TextView(a);
         name.setText(b.name);
         name.setTextSize(12);
@@ -277,21 +272,28 @@ public class StatsScreen extends Screen {
         return t;
     }
 
+    /** The badge's icon on a round plate: white on its colour once earned, faint on grey before. */
+    private View badgeIcon(Badge b, int sizeDp) {
+        boolean got = b.earned();
+        android.widget.ImageView v = new android.widget.ImageView(a);
+        v.setImageResource(b.icon);
+        v.setImageTintList(android.content.res.ColorStateList.valueOf(got ? 0xFFFFFFFF : a.getColor(R.color.faint)));
+        int pad = Ui.dp(a, sizeDp * 0.24f);
+        v.setPadding(pad, pad, pad, pad);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(got ? a.getColor(Badges.INKS[b.color]) : a.getColor(R.color.hairline));
+        v.setBackground(g);
+        if (got) v.setElevation(Ui.dp(a, 2));
+        return v;
+    }
+
     private void showBadge(Badge b) {
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView emoji = new TextView(a);
-        emoji.setText(b.emoji);
-        emoji.setTextSize(56);
-        emoji.setGravity(Gravity.CENTER);
-        emoji.setAlpha(b.earned() ? 1 : 0.35f);
-        int size = Ui.dp(a, 112);
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(a.getColor(b.earned() ? Badges.FILLS[b.color] : R.color.raised));
-        emoji.setBackground(g);
-        body.addView(emoji, new LinearLayout.LayoutParams(size, size));
+        int size = Ui.dp(a, 104);
+        body.addView(badgeIcon(b, 104), new LinearLayout.LayoutParams(size, size));
         TextView how = new TextView(a, null, 0, R.style.Body);
         how.setGravity(Gravity.CENTER);
         how.setText(b.how);
@@ -330,7 +332,7 @@ public class StatsScreen extends Screen {
             body.addView(grid);
         }
         entering = was;
-        a.showSheet("🏅  Badges", body, null, null);
+        a.showSheet("Badges", body, null, null);
     }
 
     // ---------------------------------------------------------------- recent accepted
@@ -391,7 +393,7 @@ public class StatsScreen extends Screen {
             }
             acRow(body, (Problem) row[0], (Long) row[1], true);
         }
-        a.showSheet("✅  Recent ACs", body, null, null);
+        a.showSheet("Recent ACs", body, null, null);
     }
 
     // ---------------------------------------------------------------- head to head
@@ -465,9 +467,10 @@ public class StatsScreen extends Screen {
         verdict.setTypeface(a.getResources().getFont(R.font.hg_extrabold));
         verdict.setPadding(Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8));
         int vc = score[0] > score[1] ? mint : score[1] > score[0] ? violet : a.getColor(R.color.amber);
-        verdict.setText(score[0] > score[1] ? "🏆  You lead " + score[0] + "–" + score[1]
-                : score[1] > score[0] ? them.handle + " leads " + score[1] + "–" + score[0] : "🤝  Tied " + score[0] + "–" + score[1]);
+        verdict.setText(score[0] > score[1] ? "You lead " + score[0] + "–" + score[1]
+                : score[1] > score[0] ? them.handle + " leads " + score[1] + "–" + score[0] : "Tied " + score[0] + "–" + score[1]);
         verdict.setTextColor(vc);
+        Ui.iconStart(verdict, score[0] == score[1] ? R.drawable.ic_handshake : score[0] > score[1] ? R.drawable.ic_tab_contests : R.drawable.ic_crown, vc, 18);
         Ui.tint(verdict, vc, 100, Ui.dark ? 0x30 : 0x22);
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         vp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -606,8 +609,9 @@ public class StatsScreen extends Screen {
         for (int i = 0; i < Math.min(3, order.length); i++) {
             final TagStat t = pick.get(order[i]);
             TextView chip = (TextView) a.getLayoutInflater().inflate(R.layout.chip, radarDrill, false);
-            chip.setText("🎯  " + Ui.tag(t.tag));
+            chip.setText(Ui.tag(t.tag));
             chip.setTextColor(a.getColor(R.color.coral));
+            Ui.iconStart(chip, R.drawable.ic_target, a.getColor(R.color.coral), 18);
             chip.setOnClickListener(v -> drill(t.tag));
             radarDrill.addView(chip);
         }
@@ -653,7 +657,7 @@ public class StatsScreen extends Screen {
             });
             body.addView(v);
         }
-        a.showSheet("🎯  " + Ui.tag(tag), body, null, null);
+        a.showSheet(Ui.tag(tag), body, null, null);
     }
 
     private View row(LinearLayout parent, String left, String right, int rightColor) {
@@ -662,6 +666,7 @@ public class StatsScreen extends Screen {
         TextView r = v.findViewById(R.id.tv_right);
         r.setText(right);
         if (rightColor != 0) r.setTextColor(rightColor);
+        Ui.glyphs(r);
         parent.addView(v);
         return v;
     }
