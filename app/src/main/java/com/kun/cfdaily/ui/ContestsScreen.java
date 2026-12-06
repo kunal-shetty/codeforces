@@ -97,6 +97,7 @@ public class ContestsScreen extends Screen {
                 time.setText(fmt.format(new Date(start)) + "  •  " + Ui.span(c.durationSeconds * 1000));
                 Ui.badge(countdown, "In " + Ui.span(start - System.currentTimeMillis()), a.getColor(R.color.accent));
                 button.setText(c.remind ? "Reminder on ✓" : "Remind me");
+                Ui.glyphs(button);
                 button.setBackgroundResource(c.remind ? R.drawable.bg_chip_on : R.drawable.bg_chip_ghost);
                 button.setTextColor(a.getColor(c.remind ? R.color.on_primary : R.color.text));
                 button.setOnClickListener(x -> {
