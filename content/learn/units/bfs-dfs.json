@@ -202,6 +202,102 @@
           "why": "Queue for level by level, stack for deep first."
         }
       ]
+    },
+    {
+      "id": "bfs-dfs.3",
+      "title": "Many sources and order",
+      "steps": [
+        {
+          "type": "card",
+          "title": "Start from many places at once",
+          "body": "Fire spreading from several spots, or the distance to the nearest exit: push every source into the queue at distance 0, then run BFS as usual. One pass, not one BFS per source.",
+          "code": "queue<int> q;\nfor (int s : sources) {\n    dist[s] = 0;\n    q.push(s);\n}\n// then the normal BFS loop"
+        },
+        {
+          "type": "tap",
+          "prompt": "Fire at both F cells. It spreads one cell a minute. Tap the cells that catch fire at minute 2.",
+          "array": ["F", ".", ".", ".", ".", "F", "."],
+          "answer": [2, 3],
+          "why": "Minute 1: cells 1, 4 and 6. Minute 2: cells 2 and 3.",
+          "hint": "Spread from both fires at the same time."
+        },
+        {
+          "type": "type",
+          "prompt": "Now only one fire, at index 0 of 7 cells. After how many minutes does the last cell burn?",
+          "answer": "6",
+          "why": "The last cell is 6 steps away.",
+          "hint": "Count the steps to index 6."
+        },
+        {
+          "type": "card",
+          "title": "Topological order",
+          "body": "Tasks with rules like 'a before b' form a directed graph. Kahn's method: count incoming edges. Queue every node with none. Take one, remove its edges, and queue anything that drops to 0.",
+          "code": "queue<int> q;\nfor (int v = 0; v < n; v++) if (indeg[v] == 0) q.push(v);\nwhile (!q.empty()) {\n    int u = q.front(); q.pop();\n    order.push_back(u);\n    for (int v : g[u])\n        if (--indeg[v] == 0) q.push(v);\n}"
+        },
+        {
+          "type": "trace",
+          "title": "Watch it run: edges 0→1, 0→2, 1→3, 2→3",
+          "array": ["0", "1", "1", "2"],
+          "frames": [
+            {"u": 0, "note": "Incoming counts. Only node 0 has none: queue = [0]"},
+            {"array": ["0", "0", "0", "2"], "u": 0, "note": "Take 0. Its edges go: 1 and 2 drop to 0 and join"},
+            {"array": ["0", "0", "0", "1"], "u": 1, "note": "Take 1. Node 3 drops to 1"},
+            {"array": ["0", "0", "0", "0"], "u": 2, "note": "Take 2. Node 3 drops to 0 and joins"},
+            {"u": 3, "note": "Take 3. Order: 0, 1, 2, 3"}
+          ]
+        },
+        {
+          "type": "blank",
+          "prompt": "Queue a node once nothing points at it",
+          "code": "if (--indeg[v] == ___) q.push(v);",
+          "options": ["0", "1", "-1"],
+          "answer": 0,
+          "why": "Count 0 means every task before it is done."
+        },
+        {
+          "type": "type",
+          "prompt": "Edges 0→1, 1→2, 2→0. How many nodes does Kahn take out?",
+          "answer": "0",
+          "why": "Every node has an incoming edge, so the queue starts empty. That's a cycle.",
+          "hint": "Does any node start with no incoming edges?"
+        },
+        {
+          "type": "choice",
+          "prompt": "Kahn takes out fewer than n nodes. What does that mean?",
+          "options": ["There's a cycle", "The graph is a tree", "It has 2 components", "Nothing"],
+          "answer": 0,
+          "why": "The nodes left over all wait on each other, so no order exists."
+        },
+        {
+          "type": "choice",
+          "prompt": "Which problem is a topological sort?",
+          "options": ["Course order with prerequisites", "Shortest path in a maze", "Count islands", "Is the graph connected?"],
+          "answer": 0,
+          "why": "Each prerequisite is an edge 'take a before b'."
+        },
+        {
+          "type": "order",
+          "prompt": "Kahn's method",
+          "lines": [
+            "for every v with indeg[v] == 0: q.push(v);",
+            "while (!q.empty()) {",
+            "int u = q.front(); q.pop(); order.push_back(u);",
+            "for (int v : g[u]) if (--indeg[v] == 0) q.push(v);",
+            "}"
+          ],
+          "why": "Start with the free nodes, then free their neighbours."
+        },
+        {
+          "type": "match",
+          "prompt": "Match the tool",
+          "pairs": [
+            ["Nearest of many sources", "BFS from all at once"],
+            ["Order with rules", "Kahn's method"],
+            ["Leftover nodes", "a cycle"]
+          ],
+          "why": "Both are just BFS with a different starting queue."
+        }
+      ]
     }
   ]
 }
